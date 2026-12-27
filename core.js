@@ -46,15 +46,19 @@ const SK={
  reign:{n:'군림',d:'병력과 충성도를 키웁니다',s:[['군주의 기세','참전하면 아군 공격력 +15%'],['두터운 신망','충성도가 50% 더 오름'],['넓은 산란장','병력 한도 +6'],['한 명도 버리지 않는다','참전한 전투의 전사자 절반']]},
  dom:{n:'지배',d:'두려움과 외교로 이깁니다',s:[['위압','모든 던전의 두려움 +10'],['꿰뚫는 눈','외교 성공률 +12%'],['지배자의 몫','조공과 봉신 수입 +50%'],['공포','전투가 시작될 때 적의 12%가 도망']]}};
 const PER=[{n:'수줍음',like:'praise',no:'joke'},{n:'호탕함',like:'joke',no:'listen'},{n:'우직함',like:'advise',no:'joke'},{n:'외로움',like:'listen',no:'advise'}];
-// 이름과 성별. 그림자 라미아와 근위대는 여성만으로 이루어진 부대입니다.
+// 이름과 성별. 남녀 비율은 3:7에 맞춰지고, 한번 정해진 성별은 승급·각성해도 바뀌지 않습니다.
 const NAF=['네리','시아','이스라','마레','유나','아일라','니카','리에','미로','타샤','셀마','아루','베라','에다','키라','수리','야라','가야','미카','엘린','조라','코라','누리','루나','모나','비올','리사','힐다','메이','슈','페이','솔','비스','노아','테사','이레'];
 const NAM=['오르가','벨렌','다린','루카','토르','핀','카심','세드','브란','하산','파벨','고르','진','테오','라즈','몬','한','오딘','렌','보리스','두만','소렌','로웬','산','하르','델','이반','케일','에릭','잔','오스카','덴','아스','쿤','타르','로샨','엘바'];
-const NA=[...NAF,...NAM],ONLYF=['shadow','guard'];
-const sexOf=(k,n)=>ONLYF.includes(k)?'f':NAM.includes(n.split(' ').pop())?'m':'f';
+const NA=[...NAF,...NAM],OLDF=['shadow','guard'];
+const sexOf=(k,n)=>OLDF.includes(k)?'f':NAM.includes(n.split(' ').pop())?'m':'f';
 const NX=['','둘째 ','셋째 ','넷째 ','다섯째 '];
 
 let S;
-const mkMan=(k,loy)=>{const g=ONLYF.includes(k)||R()<.5?'f':'m',P=g==='f'?NAF:NAM;let n='',i=0;do{n=(i>40?pick(NX.slice(1)):'')+pick(P);i++}while(i<120&&S.men.some(m=>m.n===n));return{id:++S.uid,n,g,k,loy:loy??ri(38,55),xp:0,t:0,lv:1,p:ri(0,3),tr:null,hurt:0,war:0}};
+const MALE=.3;
+const lock=m=>Object.defineProperty(m,'g',{value:m.g,enumerable:true,writable:false,configurable:false});
+// 지금 남성이 모자라면 남성이, 넘치면 여성이 조금 더 잘 태어납니다.
+const newSex=()=>{const L=[...(S.men||[]).filter(m=>LAMIA.includes(m.k)),...(S.spec||[])];return R()<cl(MALE+(MALE*(L.length+1)-L.filter(m=>m.g==='m').length)*.3,.03,.8)?'m':'f'};
+const mkMan=(k,loy)=>{const g=newSex(),P=g==='f'?NAF:NAM;let n='',i=0;do{n=(i>40?pick(NX.slice(1)):'')+pick(P);i++}while(i<120&&S.men.some(m=>m.n===n));return lock({id:++S.uid,n,g,k,loy:loy??ri(38,55),xp:0,t:0,lv:1,p:ri(0,3),tr:null,hurt:0,war:0})};
 function fresh(){const o={v:2,day:1,ap:3,gem:70,mana:45,food:45,fame:0,core:100,uid:0,
  rm:{mine:1,haul:1,smelt:0,store:1,well:1,farm:1,dorm:1,nest:1,train:0},wk:5,job:{mine:2,well:1,farm:2},spec:[],gear:{},forge:0,
  slot:[null,null,null,null],men:[],grave:[],race:{},lord:{lv:1,xp:0,fat:0,out:0,pt:0,sk:{ruin:0,reign:0,dom:0}},sec:{xp:0,lv:1},bond:{v:4,st:1,talk:0},talked:0,auto:{job:1,build:1,pol:'bal',save:1},
@@ -314,6 +318,6 @@ function advise(){const a=[],i=income(),P=(t,w,tab)=>a.push({t,w,tab});
  const f=free().find(f=>f.id==='dwa'&&!f.trade);if(f&&S.gem>=10&&chance(f,'trade')>=50)P('무쇠 화로와 교역하세요',`성공률 ${chance(f,'trade')}%, 매일 마정석 +7`,'foes');
  const s=free().filter(f=>!known(f)).sort((x,y)=>fm(x)-fm(y))[0];if(s&&armyN()>8)P(`${FD[s.id].n}에 첩보를 보내세요`,'병력과 작전을 알면 승률이 보입니다','foes');
  return a.slice(0,3)}
-const setS=v=>{S=v;if(v)for(const m of v.men||[])if(!m.g)m.g=sexOf(m.k,m.n)};
+const setS=v=>{S=v;if(v)for(const m of v.men||[]){if(!m.g)m.g=sexOf(m.k,m.n);lock(m)}};
 return{get S(){return S},set S(v){setS(v)},fresh,RES,ROOM,UNIT,LAMIA,TRAP,TAC,TIER,TR,FD,SEC,POL,BOND,SK,PER,SPOIL,DIP,MAXL,j,cl,ri,pick,counter,foe,free,cap,wkMax,wkAll,wkCost,armyN,armyMax,cnt,jobMax,idle,income,might,fm,ranks,myRank,fearOf,roomCost,trapCost,build,trap,hire,setJob,assign,special,specMax,smiths,envoys,gear,gearMax,gearCost,forge,dispatch,avail,unitLim,summon,dismiss,man,title,promo,ready,promote,talk,feast,live,addLord,step,skill,run,danger,rescue,fit,canLord,lordWait,rest,lordNeed,learn,sk,odds,known,warB,raidB,raidTac,raidName,attack,afterWar,spoil,afterRaid,plans,usePlan,stepName,warPlan,chance,dip,call,explore,event,choose,raidDue,next,advise,check,log,add,loyAll,lordXp,secXp,bondAdd,loseW,assignIf:()=>{if(S.sec.lv>1&&S.auto.job)assign()},mkMan,mkVassal,loyal}})();
 if(typeof module!=='undefined')module.exports=Core;

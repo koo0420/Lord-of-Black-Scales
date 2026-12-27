@@ -72,7 +72,7 @@ function foes(t){const S=C.S,b=img('map.webp');if(ok(b)){c.imageSmoothingEnabled
  if(S.raid&&S.raid.id!=='hum'){for(const id of S.raid.id==='all'?S.raid.ids:[S.raid.id])if(C.foe(id).st==='free'){const T=CAP[id];line(T,M,'#ff5a4e',9,[22,12],-q*60);const u=(q*.4)%1;c.fillStyle='#ff5a4e';c.beginPath();c.arc(T[0]+(M[0]-T[0])*u,T[1]+(M[1]-T[1])*u,11,0,7);c.fill()}}
  const s=K>2?3:2;for(const f of S.foe){const[x,y]=CAP[f.id],D=C.FD[f.id];if(f.st==='gone'){text(c,'폐허',x,y,13,'#a99aa2');continue}if(f.st==='absorb'){put(c,spr(D.u),x,y+18,s);text(c,`${D.n} (흡수)`,x,y+18+15*K,12.5);continue}if(press===f.id){c.strokeStyle='#ffd36a';c.lineWidth=5;c.beginPath();c.ellipse(x,y+16,44,14,0,0,7);c.stroke()}put(c,spr(D.u),x,y+18,s+1,x>430);text(c,D.n,x,y+18+15*K,13);text(c,`${C.fm(f)}${f.st==='vassal'?' · 봉신':''}`,x,y+18+30*K,12,'#f0d6a4')}
  put(c,spr('lord'),M[0],M[1]+22,s-.5);text(c,'흑린궁',M[0],M[1]+22+15*K,14,'#ffe08a');text(c,`${C.might()} · ${C.myRank()}위`,M[0],M[1]+22+30*K,12,'#ffe9c4')}
-const loop=t=>{if(!Scene.pause){if(cv.clientWidth&&Math.abs(K-Math.max(1.1,W/cv.clientWidth))>.02)size();({home,army,foes,log:army})[view](t)}requestAnimationFrame(loop)};
+const loop=t=>{if(C.S&&!Scene.pause){if(cv.clientWidth&&Math.abs(K-Math.max(1.1,W/cv.clientWidth))>.02)size();({home,army,foes,log:army})[view](t)}requestAnimationFrame(loop)};
 cv.addEventListener('click',e=>{const b=cv.getBoundingClientRect(),x=(e.clientX-b.left)*W/b.width,y=(e.clientY-b.top)*H/b.height;let hit=null;
  if(view==='home'){for(const k in N){const n=N[k];if(x>=n.x&&x<=n.x+n.w&&y>=n.y&&y<=n.y+n.h)hit={room:k}}}
  else if(view==='foes'){const p=own[Math.floor(y/CS)*GX+Math.floor(x/CS)];hit={foe:p&&p!=='me'&&C.foe(p).st==='free'?p:null}}
@@ -81,7 +81,7 @@ cv.addEventListener('click',e=>{const b=cv.getBoundingClientRect(),x=(e.clientX-
 // 나중에 받은 그림을 여기에 적으면 쓰입니다: 전투 배경 'bg_home','bg_kob'…(img/이름.webp), 이야기 장면 'cg_prologue','cg_bond2'…,'cg_end'
 const ART=['bg_home','bg_kob','bg_und','bg_dwa','bg_orc','bg_har','cg_prologue','cg_bond2','cg_bond3','cg_bond4','cg_end'];
 // 병사 대화 그림: d_병종(여성), d_병종_m(남성). 없는 것은 도트로 대신합니다.
-const DP=['spear','shield','witch','venom','shadow','healer','guard','hero','general','supreme'];
+const DP=['spear','shield','witch','venom','shadow','healer','guard','hero','general','supreme'].flatMap(k=>[k,k+'_m']);
 const face=m=>{if(!C.LAMIA.includes(m.k))return null;const k=(m.t===4?'supreme':m.t===3?'general':m.t===2?'hero':m.k)+(m.g==='m'?'_m':'');return DP.includes(k)?`img/d_${k}.webp`:null};
 const BG={};function bg(k){if(ART.includes('bg_'+k)&&ok(img('bg_'+k+'.webp')))return img('bg_'+k+'.webp');if(BG[k])return BG[k];const o=document.createElement('canvas');o.width=W;o.height=540;const x=o.getContext('2d'),T={home:'#3d2f42',kob:'#3a4630',und:'#33364c',dwa:'#4c3528',orc:'#4a2826',har:'#30284a'}[k]||'#3d2f42';wall(x,0,0,W,210,T);for(let y=210;y<540;y+=30)for(let i=-1;i<9;i++){seed=y*31+i*7+3;x.fillStyle=T;x.fillRect(i*124+(y/30%2)*60,y,122,28);x.fillStyle=`rgba(255,225,210,${.05+rnd()*.07})`;x.fillRect(i*124+(y/30%2)*60,y,122,28)}for(let i=0;i<5;i++){const a=90+i*196;px(x,'#241a2a',a-12,0,24,206);px(x,'#ffb04a',a-6,92,12,16);px(x,'#fff0a8',a-2,98,4,8);const g=x.createRadialGradient(a,100,4,a,100,110);g.addColorStop(0,'rgba(255,180,90,.35)');g.addColorStop(1,'rgba(255,180,90,0)');x.fillStyle=g;x.fillRect(a-110,0,220,220)}return BG[k]=o}
 requestAnimationFrame(loop);addEventListener('resize',size);
