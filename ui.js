@@ -116,13 +116,14 @@ function sub(){const S=C.S,e=$('sub');let h='';if(tab==='army'&&sel&&C.man(sel))
  e.hidden=!h;e.innerHTML=h}
 function regCard(k){const S=C.S,r=C.REG[k],o=S.reg[k],T=C.RT[r.t],D=o&&o!=='me'&&C.FD[o],f=D&&C.foe(o),mine=o==='me'||(f&&f.st==='vassal'),ok=C.near(k)&&!mine;let h=`<div class="row"><h3 class="x">${r.n} <small>${T.n}</small></h3><small>${o==='me'?'우리 구역':D?`${D.n}${f.st==='vassal'?' (봉신)':''}`:'주인 없음'}</small></div><small>${T.d}</small>`;
  if(!mine){const kn=!D||C.known(f);h+=`<small>지키는 병력: ${kn?`${D?C.UNIT[D.u].n:'떠도는 망령'} ${C.garr(k)}명쯤`:'모름. 첩보로 알 수 있습니다'}</small><div class="btns">${B('rgn:'+k,ok?`점령전 <small>행동력 1</small>`:'맞닿은 우리 땅이 없음','bad',!ok||S.ap<1||(D&&locked(o)))}${D&&f.st==='free'?B('open2:'+o,`${D.l}에게 말을 건다`):''}</div>`}return h}
-function report(){const S=C.S,a=C.advise();let h=`<div class="row"><h3 class="x">${Fn.nm()}의 보고</h3>${S.act===5?'':B('night',S.bond.talk?'이야기함':'이야기','',S.bond.talk)}</div>`;
+function report(){const S=C.S,a=C.advise();let h=`<div class="row"><h3 class="x">${Fn.nm()}의 보고</h3></div>`;
  if(S.raid){const p=C.plans(),n=S.raid.day-S.day,lv=S.sec.lv;h+=`<button data-a="plan" class="bad"><b>${n?n+'일 뒤':'오늘'} 밤, ${C.raidName(S.raid)}${S.raid.rev?'의 반란':` 침입${S.raid.reg?`, ${C.raidWhere(S.raid)}`:''}`}</b><br><small>${lv<3?feel(p.base.p):`병력만 ${p.base.p}%${p.lord?`, 주인님 참전 ${p.lord.p}%`:''}`}. 눌러서 방어 계획 보기</small></button>`}
  h+=a.map(x=>B('tab:'+x.tab,`<b>${x.t}</b><br><small>${x.w}</small>`)).join('')||(S.raid?'':'<small>“오늘은 급한 일이 없어요, 주인님. 하루를 보내셔도 좋습니다.”</small>');$('adv').innerHTML=h}
 const feel=p=>p>=80?'“충분히 막을 수 있어요”':p>=55?'“할 만해 보여요”':p>=35?'“아슬아슬해요”':p>=12?'“버겁겠어요”':'“지금 이대로는 안 돼요”';
 function ui(){const S=C.S,i=C.income();if(sel&&!C.man(sel))sel=null;V.view=tab;V.sel=sel;if(V.press&&C.foe(V.press).st!=='free')V.press=null;
  $('res').innerHTML=[['gem',S.gem,i.gem],['mana',S.mana,i.mana],['food',S.food,i.net],['fame',S.fame]].map(([k,v,d])=>`<div title="${k==='fame'?'높을수록 다른 던전들이 두려워합니다':''}"><small>${C.RES[k]}</small><b style="color:var(--${k})">${F(v)}${k==='fame'?'':`<small style="color:${v>=C.cap()?'var(--red)':'var(--dim,#a99aa2)'};font-weight:400;display:inline${small()&&C.cap()>=1000?';font-size:10px':''}">/${small()&&C.cap()>=1000?(C.cap()/1000).toFixed(1)+'천':F(C.cap())}</small>`}</b><small class="${d<0?'r':''}">${d===undefined?`두려움 +${Math.round(S.fame*.35)}`:sg(d)+'/일'}</small></div>`).join('');
  const lk=S.ev.length>0;$('day').innerHTML=`<b>${S.day}일째</b><span id="ap" aria-label="행동력 ${S.ap}">${Array.from({length:Math.max(C.apMax(),S.ap)},(_,n)=>`<i class="${n<S.ap?'on':''}"></i>`).join('')}</span><small>${C.myRank()}위<span class="wide"> · 보관 한도 ${F(C.cap())}</span></small><span class="sp"></span>${B('explore','탐사<span class="wide"><small> 행동력 1</small></span>','',S.ap<1||lk||S.act===5)}${B('end',S.act===5?'심연의 바닥':'하루 보내기','go',lk||S.act===5)}`;
+ {const t=!S.bond.talk&&S.act<5,m=$('mir');m.hidden=!t;m.innerHTML=t?B('night',`<img alt="" src="${por('m',S.bond.st>3?'c':'a')}"><span class="x"><b>미르네가 기다립니다</b><br><small>신뢰가 오릅니다${S.act>=2&&S.ero>=1?`. 침식 ${Math.round(S.ero)} → ${Math.max(0,Math.round(S.ero-C.calmN()))}`:''}</small></span><span class="t">이야기한다</span>`):''}
  $('tabs').innerHTML=[['home','던전'],['army','병력'],['foes','세력·외교'],['log','기록']].map(([k,n])=>B('tab:'+k,n+(k==='army'&&(S.lord.pt||S.sec.pt||S.men.some(C.ready))?' ▲':''),tab===k?'on':'')).join('');
  $('panel').innerHTML={home,army,foes,log:logs}[tab]();sub();report();card();save()}
 
@@ -213,6 +214,7 @@ async function go(){const q=war;close();
 // ---------- 하루 보내기 ----------
 let prevS=null,raidGo=null;
 async function end(){if(busy||C.S.ev.length||evRes)return;const S=C.S;busy=1;
+ if(!S.bond.talk&&S.act<5){const i=await ask('미르네가 아직 기다리고 있습니다',`오늘은 아직 미르네와 이야기하지 않았습니다. 하루가 지나면 오늘 몫의 대화는 사라집니다.${S.act>=2&&S.ero>=30?`\n\n침식이 ${Math.round(S.ero)}까지 쌓여 있습니다. 이야기하면 ${C.calmN()} 가라앉습니다.`:''}`,[['이야기하고 하루 보내기','','go'],['오늘은 그냥 보내기',''],['돌아가기','']]);if(i===2){busy=0;return}if(i===0){busy=0;await night();if(busy||S.ev.length||evRes)return;busy=1}}
  if(S.ap>0&&!C.raidDue()&&S.day<4){const i=await ask('하루를 보낼까요?',`행동력이 ${S.ap} 남아 있습니다. 남은 행동력은 사라집니다.`,[['하루 보내기','','go'],['더 둘러보기','']]);if(i){busy=0;return}}
  prevS=JSON.stringify(S);
  if(C.raidDue()){prep({kind:'raid',tac:S.raid.tac||C.plans().tac,L:S.raid.L&&C.canLord()?1:0});await new Promise(r=>raidGo=r);raidGo=null;const nm=C.raidName(S.raid),b=await go(),r=C.afterRaid(b);

@@ -13,7 +13,7 @@ h2,h3,p{margin:0}h2,h3{font-family:"Gowun Batang",serif;line-height:1.3}h2{font-
 #top{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 12px;display:grid;gap:6px}
 #res{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#res div{background:var(--pn);border-radius:6px;padding:4px 8px;line-height:1.3;font-variant-numeric:tabular-nums}#res b{font-size:17px}#res small{display:block;white-space:nowrap}
 #day{display:flex;gap:8px;align-items:center;white-space:nowrap}#day>b{font-size:17px}#day .sp{flex:1}
-#ap i{display:inline-block;width:12px;height:12px;transform:rotate(45deg);background:var(--pn2);margin-right:5px}#ap i.on{background:var(--gold)}
+#mir button{display:flex;gap:10px;align-items:center;width:100%;text-align:left;line-height:1.3;padding:5px 12px 5px 6px;background:#3a2c56;border:1px solid var(--gold);animation:mg 2.2s infinite alternate ease-in-out}#mir img{width:40px;height:40px;border-radius:50%;object-fit:cover;object-position:50% 0;background:#17111d;flex:none}#mir .x{flex:1}#mir b{color:var(--gold)}#mir .t{background:var(--gold);color:#2a1a08;font-weight:700;border-radius:5px;padding:5px 10px;white-space:nowrap}@keyframes mg{to{box-shadow:0 0 14px #eec46a88}}#ap i{display:inline-block;width:12px;height:12px;transform:rotate(45deg);background:var(--pn2);margin-right:5px}#ap i.on{background:var(--gold)}
 #main{padding:0 12px 96px;display:grid;gap:10px;max-width:1360px;margin:auto}#left,#panel{display:grid;gap:10px;align-content:start}
 #stage{position:relative;border-radius:8px;overflow:hidden;background:#120d17}#cv{display:block;width:100%;height:auto;image-rendering:auto;touch-action:manipulation}
 .box{background:var(--pn);border-radius:8px;padding:12px;display:grid;gap:8px}
@@ -48,7 +48,7 @@ details>summary{cursor:pointer;min-height:32px;color:var(--dim)}
 #cin.drown{background:linear-gradient(#0a1428,#050810)}#cin.black{background:#000}#cin.black .full{animation:none}#cin.black .lay{opacity:0;transition:opacity 3.5s;background:radial-gradient(circle at 50% 60%,#2a3f63,#0a1226 70%)}#cin.black.dawn .lay{opacity:1}
 @media(max-aspect-ratio:1/1){#cin .full{height:64vh;object-position:var(--p) 50%;-webkit-mask:linear-gradient(#000 82%,transparent);mask:linear-gradient(#000 82%,transparent)}#cin .pan.real{height:134vh!important}#cin.sky.up .pan.real{transform:translateY(32vh)}#cin .plate{top:3vh}}
 @media(max-width:899px){#cin .ln{font-size:18px}#cin .call{font-size:46px}#cin .big{font-size:27px}#cin .low{font-size:16px;padding:14px 16px;bottom:calc(40px + env(safe-area-inset-bottom))}#cin .sk{font-size:18px}#cin .two img{height:12vh}#cin .plate.big{top:20vh}}</style></head><body>
-<div id="top"><div id="res"></div><div id="day"></div></div>
+<div id="top"><div id="res"></div><div id="day"></div><div id="mir" hidden></div></div>
 <div id="main"><div id="tabs"></div><div id="left"><div id="ev" class="box" hidden></div><div id="stage"><canvas id="cv" role="img" aria-label="던전 화면"></canvas></div><div id="sub" class="box" hidden></div><div id="adv" class="box adv"></div></div><div id="panel"></div></div>
 <div id="dlg" role="dialog" aria-modal="true" tabindex="-1"></div><div id="toast" role="status"></div>
 <script src="core.js"></script><script src="tales.js"></script><script src="tales2.js"></script><script src="tales3.js"></script><script src="scene.js"></script><script src="finale.js"></script><script src="ui.js"></script>
