@@ -63,7 +63,7 @@ async function door(){const s=S(),p=s.dp,d=p.door;if(d>10)return bottom();U.busy
  if(d===1||d===4)await pay(D[0],D[1]);
  if(d===2)await names();
  if(d===3||d===5){await scene({t:D[0],x:D[1],o:['지나간다'],r:['m','a'],bg:d===5?'bottom':'door'});await battle(dB(d),D[0],d===5?'bottom':'door')}
- if(d===5){p.down=[];const m=C.party()[0];await scene({t:'모닥불',x:m?`${J(m.n,'이/가')} 젖은 옷을 말리다가 말했습니다.\n\n“주인님. 제가 처음 이 궁에 왔을 때, 이름부터 물어보셨지요. 병사에게 이름을 묻는 주인은 없다고들 했는데요.”\n\n불티가 튀었습니다. “그래서 저는 여기까지 온 겁니다. 이름값은 해야 하니까요.”`:'모닥불 앞에는 카엔과 미르네뿐이었습니다. 미르네가 아무 말 없이 찻물을 올렸습니다. 이런 곳까지, 찻잔을 챙겨 왔습니다.',o:['불을 쬔다'],...(m?{m}:{r:['m','a']}),k:'w',bg:'fire'})}
+ if(d===5){p.down=[];const m=C.party().find(m=>C.LAMIA.includes(m.k));await scene({t:'모닥불',x:m?`${J(m.n,'이/가')} 젖은 옷을 말리다가 말했습니다.\n\n“주인님. 제가 처음 이 궁에 왔을 때, 이름부터 물어보셨지요. 병사에게 이름을 묻는 주인은 없다고들 했는데요.”\n\n불티가 튀었습니다. “그래서 저는 여기까지 온 겁니다. 이름값은 해야 하니까요.”`:'모닥불이 낮게 타올랐습니다. 미르네가 아무 말 없이 찻물을 올렸습니다. 이런 곳까지, 찻잔을 챙겨 왔습니다.',o:['불을 쬔다'],...(m?{m}:{r:['m','a']}),k:'w',bg:'fire'})}
  if(d===6){await pay(D[0],D[1]);await battle(dB(6),D[0],'door')}
  if(d===7)await forget();
  if(d===8){await scene({t:D[0],x:D[1],o:['불을 되살린다'],r:['m','c'],bg:'fire'});await battle(dB(8),D[0],'fire');p.down=[];await read()}
