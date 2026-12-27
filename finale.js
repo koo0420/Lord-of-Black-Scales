@@ -94,9 +94,9 @@ async function lastFire(){const s=S(),p=s.dp;p.down=[];await scene({t:'열 번�
  if(s.mem.length){const m=C.party()[0],o=[['권능을 모두 내려놓고 기억을 되찾는다','배운 권능이 사라집니다. 기억은 모두 돌아옵니다','','pow']];if(m)o.push([`${m.n}의 기억을 빌려 되찾는다`,`${J(m.n,'이/가')} 원정대에서 빠지고, 카엔을 잊습니다`,'','man']);o.push(['이대로 간다','기억은 돌아오지 않습니다. 힘은 그대로입니다','','']);const i=await ask('무엇을 내어 줄까요',`흐려진 기억: ${s.mem.map(k=>T.BONDN[k]).join(', ')}`,o);if(o[i][3]){const x=C.regain(o[i][3]);ui();await scene({t:'되찾은 것들',x:x+'\n\n카엔이 고개를 들었습니다. 이번에는, 아는 얼굴이었습니다.\n\n“미르네. 오래 걸렸지.”\n\n“아니요.” 그녀의 목소리가 떨렸습니다. “아니요, 주인님. 하나도요.”',o:['찻잔을 부딪친다'],r:['tear'],k:'w',bg:'fire'})}}
  const v=Object.keys(C.VOW).filter(k=>!s.vow.includes(k)).slice(0,3);if(v.length){const i=await ask('못다 한 이야기','“주인님. 아직 함께하지 못한 일이 있습니다. 하나만, 지금 이야기로라도 들려주시겠습니까.”',v.map(k=>[C.VOW[k],'함께 겪은 일로 남습니다']));C.vow(v[i]);await scene({t:C.VOW[v[i]],x:'두 사람은 겪지 못한 날을 천천히 지어 나갔습니다. 어디에 앉았을지, 무슨 말을 했을지. 미르네는 그것도 기록장에 적었습니다.\n\n“이제 있었던 일입니다. 제가 적었으니까요.”',o:['문을 연다'],r:['m','c'],k:'w',bg:'fire'})}}
 // ---------- 바닥 ----------
-async function bottom(){const s=S(),p=s.dp;U.busy(1);const mir={r:['mir'],bg:'bottom',cg:'cg_mirror'};
+async function bottom(){const s=S(),p=s.dp;U.busy(1);const mir={r:['mir'],bg:'bottom'};
  if(p.step===0){for(let i=0;i<3;i++)await scene({t:'얼굴을 빌린 것',x:F.MIR[i],o:[['다가간다','“너는 누구냐.”','칼자루를 쥔다'][i]],...mir});await battle(mB(1),'얼굴을 빌린 아이','bottom');p.step=1;ui()}
- if(p.step===1){await scene({t:'빼앗은 기억',x:F.MIR2,o:['되찾는다'],...mir});p.down=[];await battle(mB(2),'카엔과 카엔','bottom');p.step=2;ui()}
+ if(p.step===1){await scene({t:'빌린 얼굴',x:'물결이 한 번 지나가자, 그것은 미르네의 얼굴을 하고 있었습니다. 두 팔을 벌리고.\n\n“이 얼굴이면, 안아 줄 거야?”\n\n목소리까지 똑같았습니다. 물에 비친 그림자만, 어떻게 흉내 내는지 몰라 일그러져 있었습니다.\n\n카엔의 등 뒤에서 진짜 미르네가 말했습니다. “…저는, 그렇게 웃지 않습니다.”',o:['고개를 젓는다'],r:['mir'],bg:'bottom',cg:'cg_mirror'});await scene({t:'빼앗은 기억',x:F.MIR2,o:['되찾는다'],...mir});p.down=[];await battle(mB(2),'카엔과 카엔','bottom');p.step=2;ui()}
  if(p.step===2){await name();p.step=3;ui()}
  if(p.step===3){await scene({t:'이름 없는 아이',x:s.mem.length?'잃었던 것들은 돌아오지 않았습니다. 식탁도, 붕대도, 찻잔도. 그래도 이름 하나가 남아 있었습니다. 그 이름을 부르는 목소리도.\n\n카엔이 다시 일어섰습니다. 상대는 이제 카엔의 얼굴을 하고 있지 않았습니다. 물 한가운데에, 작은 아이가 웅크리고 있었습니다.':F.LAST,o:['마지막으로 마주한다'],r:['kid'],bg:'bottom'});p.down=[];await battle(mB(3),'이름 없는 아이','bottom');p.step=4;ui()}
  await choice()}
