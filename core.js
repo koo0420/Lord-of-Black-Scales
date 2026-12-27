@@ -229,7 +229,7 @@ const vassals=()=>(S.f1||[]).filter(f=>f.st==='vassal');
 function revolt(f,why){const join=vassals().filter(x=>x!==f&&x.un>=65&&!envAt(x.id)).map(x=>x.id).slice(0,3),num=16+join.length*5;S.rv=(S.rv||0)+1;S.raid={id:f.id,day:S.day+(envAt(f.id)?5:3),num:num+1+join.length,n0:num,boss:1,rev:1,join,mul:1,why};S.raid.mul=rebMul(Math.max(34,48-join.length*5));S.ev=S.ev.filter(e=>e.t!=='plea');S.ev.push({t:'rise',a:f.id});const s=envAt(f.id);if(s)s.host=1;log(`영지의 ${j(FD[f.id].n,'이/가')} 반란을 일으켰습니다! ${s?4:2}일 뒤 밤 흑린궁으로 옵니다.${s?` 사절 ${j(s.n,'이/가')} 인질로 잡혔습니다.`:''}`,'r')}
 function unrest(){const V=vassals();for(const f of S.f1)if(f.st==='rebel'&&f.reb)f.reb.mul*=.97;for(const f of V){f.un=cl(f.un+unDay(f),0,100);if(f.un<45)f.pl=0;const s=envAt(f.id);if(s&&!s.host&&envDays(s)===9)S.ev.push({t:'evlet',a:f.id})}
  if(V.length&&R()<.06){const f=pick(V);f.un=cl(f.un+10,0,100);log(`${FD[f.id].n}: ${pick(['흉작이 들어 조공을 버거워합니다','조공 수레가 습격당했습니다','흑린궁 관리와 다툼이 있었습니다','옛 깃발이 다시 걸렸습니다'])}. 불만 +10`,'r')}
- if(S.raid||S.act>4)return;const h=V.filter(f=>f.un>=100).sort((a,b)=>b.un-a.un)[0];if(h)return revolt(h,'un');
+ if(S.raid||S.act>4||(S.act===3&&S.ct&&S.ct.peace>S.day))return;const h=V.filter(f=>f.un>=100).sort((a,b)=>b.un-a.un)[0];if(h)return revolt(h,'un');
  // 한 번은 반드시 겪습니다: 조용하면 누군가 뒤에서 부추깁니다
  if(!S.rv&&((S.act===2&&S.day-S.d2>=12)||(S.act===3&&S.day-S.d3>=7))){const f=V.slice().sort((a,b)=>(envAt(a.id)?1:0)-(envAt(b.id)?1:0)||b.un-a.un||(TEMP[b.id]||0)-(TEMP[a.id]||0))[0]||S.f1.filter(f=>f.st==='absorb')[0];if(f){if(f.st==='vassal')f.un=Math.max(f.un,80);return revolt(f,f.st==='absorb'?'left':'inst')}}
  const p=V.find(f=>f.un>=70&&!f.pl);if(p&&!S.ev.length){p.pl=1;S.ev.push({t:'plea',a:p.id})}}
@@ -450,7 +450,7 @@ function descend(){if(S.act===2||!S.won)return E('아직 내려갈 수 없습니
 // 비서의 추천
 // ---------- 3막: 회의와 표결, 약점과 빚, 결투, 혼담 ----------
 const MOT=[{id:'path',n:'흑린궁의 의석',d:'회의에 자리를 얻습니다. 우리 표 +2',need:8},{id:'path',n:'변경의 통수권',d:'심연의 군대를 지휘합니다. 병력 한도 +8',need:36},{id:'path',n:'즉위',d:'백 년간 비어 있던 왕좌에 앉습니다',need:62}];
-const SIDE={tax:{n:'공물 감면',d:'다음 회의까지 마정석 생산 +30%',need:14},truce:{n:'침입 금지령',d:'다음 회의까지 아무도 쳐들어오지 못합니다',need:14}};
+const SIDE={tax:{n:'공물 감면',d:'다음 회의까지 마정석 생산 +30%',need:14},truce:{n:'심연의 평화령',d:'다음 회의까지 침입과 반란이 일어나지 않고, 모든 봉신의 불만 -20',need:14}};
 const agenda=k=>k==='path'?MOT[Math.min(2,S.ct.m)]:SIDE[k];
 const house=id=>FD[id].w-(S.ct.shame[id]>S.day?1:0)-(id==='bel'&&S.ct.expo?3:0);
 const score=id=>{const f=foe(id);return Math.round(f.rel+fearOf(f)*.3+envoys().filter(s=>s.at===id).length*8+(id==='gra'?S.ct.wins*8:0))};
@@ -462,7 +462,7 @@ function lever(id,k){const c=S.ct,f=foe(id);if(c.use[id]===k){delete c.use[id];r
 function council(k){const c=S.ct,A=agenda(k),t=tally(k),r={ok:t.ok,y:t.y,n:t.n,A,k,m:c.m,votes:S.foe.map(f=>[f.id,vote(f.id,k),house(f.id)])};
  for(const id in c.use){const f=foe(id);f[c.use[id]]--;if(c.use[id]==='sec')f.rel=cl(f.rel-18,-100,100)}c.use={};c.n++;c.next=S.day+7;
  if(c.wed===1&&c.cmd&&c.cmd!==k){r.defy=1;add('fame',-15);loyAll(-3);c.charm=cl(c.charm+12,0,100);const L=S.men.filter(m=>m.t<2).slice(0,2);for(const m of L)S.men.splice(S.men.indexOf(m),1);r.left=L.map(m=>m.n)}
- if(t.ok){add('fame',6);if(k==='tax')c.tax=c.next;if(k==='truce'){c.peace=c.next;if(S.raid&&!S.raid.rev)S.raid=null}if(k==='path'){c.m++;if(c.m===2)S.ev.push({t:'leak'});if(c.m===3)c.crown=1}log(`회의: “${A.n}” 통과 (${t.y} 대 ${t.n})`,'g')}
+ if(t.ok){add('fame',6);if(k==='tax')c.tax=c.next;if(k==='truce'){c.peace=c.next;for(const f of vassals())f.un=Math.max(0,f.un-20);if(S.raid&&!S.raid.rev)S.raid=null}if(k==='path'){c.m++;if(c.m===2)S.ev.push({t:'leak'});if(c.m===3)c.crown=1}log(`회의: “${A.n}” 통과 (${t.y} 대 ${t.n})`,'g')}
  else{add('fame',-4);log(`회의: “${A.n}” 부결 (${t.y} 대 ${t.n})`,'r')}
  if(c.wed===1)c.cmd=c.m<2&&R()<.5?'path':pick(['tax','truce']);
  if(c.n===1&&!c.wed)S.ev.push({t:'prop',a:'nok'});secXp(8);check();return r}
