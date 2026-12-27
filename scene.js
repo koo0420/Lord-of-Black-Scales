@@ -3,7 +3,7 @@ const Scene=(()=>{
 const C=Core,cv=document.getElementById('cv'),c=cv.getContext('2d'),W=960,reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const IM={};const img=n=>{if(!IM[n]){const i=new Image();i.src='img/'+n;IM[n]=i}return IM[n]};
 const ok=i=>i.complete&&i.naturalWidth>0;
-const SPR={spear:'spear',shield:'shield',venom:'venom',witch:'shaman',shadow:'shadow',healer:'healer',guard:'guard',kobold:'kobold',bone:'bone',dwarf:'dwarf',orc:'orc',harpy:'harpy',human:'human',smith:'smith',envoy:'envoy',worker:'worker',lord:'lord'};
+const SPR={spear:'spear',shield:'shield',venom:'venom',witch:'shaman',shadow:'shadow',healer:'healer',guard:'guard',kobold:'kobold',bone:'bone',dwarf:'dwarf',orc:'orc',harpy:'harpy',human:'human',smith:'smith',envoy:'envoy',worker:'worker',elite:'elite',chief:'chief',lord:'lord'};
 const MS=['maid','butler','strat','chanc'];
 const spr=(k,t)=>img((t===4?'supreme':t===3?'general':t===2&&C.LAMIA.includes(k)?'hero':SPR[k])+'.png');
 for(const k of[...Object.values(SPR),'hero','general','supreme',...MS])img(k+'.png');
@@ -43,10 +43,10 @@ function home(t){const S=C.S,s=JSON.stringify([S.rm,S.slot,S.core,S.raid&&S.raid
   for(const k in TINT)lab(k,C.ROOM[k].n,S.rm[k]?`Lv.${S.rm[k]}${S.job[k]!==undefined?` · ${S.job[k]}명`:k==='nest'?` · ${C.armyN()}/${C.armyMax()}`:k==='dorm'?` · ${C.wkAll()}/${C.wkMax()}`:k==='smelt'&&C.smiths()?` · 대장장이 ${C.smiths()}`:''}`:'아직 없음')}
  c.drawImage(back,0,0);const q=reduce?0:t/1000,sc=K>2?3:2;
  const PA={mine:['mine','haul','smelt','store'],well:['well','store'],farm:['farm','store']},mid=(k)=>[N[k].x+N[k].w/2,N[k].f+4];
- const draw=[];for(const k in PA)for(let i=0;i<S.job[k];i++){const P=PA[k].map(mid),L=P.length-1;let u=((q*.07*(1+S.rm.haul*.1)+i/S.job[k]+(k==='farm'?.3:0))%1);let x,y,f=0,car=0,bob=0;
+ const draw=[];for(const k in PA){const JW=S.ws.filter(w=>w.job===k);for(let i=0;i<JW.length;i++){const P=PA[k].map(mid),L=P.length-1;let u=((q*.07*(1+S.rm.haul*.1)+i/S.job[k]+(k==='farm'?.3:0))%1);let x,y,f=0,car=0,bob=0;
   if(u<.34){x=N[k].x+26+((i*47)%(N[k].w-52));y=N[k].f+4;bob=Math.abs(Math.sin(q*6+i))*4;f=i%2}else{let v=(u-.34)/.66*2;const bk=v>1;if(bk)v=2-v;const z=v*L,a=Math.min(L-1,Math.floor(z)),m=z-a;x=P[a][0]+(P[a+1][0]-P[a][0])*m;y=P[a][1]+(P[a+1][1]-P[a][1])*m;f=(P[a+1][0]<P[a][0])!==bk;car=!bk;bob=Math.abs(Math.sin(q*9+i))*2}
-  draw.push([y,()=>{put(c,spr('worker'),x,y-bob,sc,f);if(car){px(c,{mine:'#6fc6ee',well:'#c98bee',farm:'#e0a85a'}[k],x-7,y-bob-34*sc-8,14,12)}}])}
- for(let i=0;i<Math.min(6,C.idle());i++)put(c,spr('worker'),N.dorm.x+30+i*28,N.dorm.f+4,sc,i%2);
+  draw.push([y,()=>{put(c,spr(C.WR[JW[i].r].k),x,y-bob,sc,f);if(car){px(c,{mine:'#6fc6ee',well:'#c98bee',farm:'#e0a85a'}[k],x-7,y-bob-34*sc-8,14,12)}}])}}
+ S.ws.filter(w=>!w.job).slice(0,6).forEach((w,i)=>put(c,spr(C.WR[w.r].k),N.dorm.x+30+i*28,N.dorm.f+4,sc,i%2));
  S.spec.forEach((s,i)=>{const n=s.k==='smith'?N.smelt:N.core;if(s.at)return;put(c,spr(s.k),n.x+30+(i%3)*30,n.f+4-(s.k==='smith'?Math.abs(Math.sin(q*5+i))*4:0),sc)});
  draw.sort((a,b)=>a[0]-b[0]).forEach(d=>d[1]());
  const A=C.fit().slice().sort((a,b)=>a.t-b.t).slice(-16);A.forEach((m,i)=>{const x0=N.s0.x+20,x1=N.core.x-30,ph=q*.05+i*.618,d=Math.floor(ph)%2,u=ph%1,x=x0+(d?1-u:u)*(x1-x0);put(c,spr(m.k,m.t),x,N.in.f+6,m.t===4?1:sc>2?2:1.5,d)});
