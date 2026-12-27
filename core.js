@@ -373,7 +373,7 @@ const mkRaid=f=>S.act>=2?raid2(f):({id:f.id,day:S.day+2,num:Math.max(3,Math.roun
 
 // ---------- 사건 ----------
 const loseW=()=>{const L=S.ws.filter(w=>!w.r),w=pick(L.length?L:S.ws);S.ws.splice(S.ws.indexOf(w),1);sync();log(`일꾼 ${j(w.n,'을/를')} 갱도에서 잃었습니다.`,'r');return w};
-function explore(){const e=need(1);if(e)return e;S.ap--;secXp(2);S.ev.unshift({t:pick(['vein','vein','camp','ruin','egg','beast','shop'])});return{}}
+function explore(){const e=need(1);if(e)return e;S.ap--;secXp(2);S.ev.unshift({t:S.act===4&&S.flag.sky&&S.wr&&S.wr.ph>1&&Tales.surf?Tales.surf():pick(['vein','vein','camp','ruin','egg','beast','shop'])});return{}}
 const event=()=>S.ev[0]?Tales.EV[S.ev[0].t](S.ev[0].a):null;
 function choose(i){const e=S.ev.shift(),o=Tales.EV[e.t](e.a).o[i],m=o[2]();if(e.t!=='bond')log(m);check();return m}
 const loyal=()=>free().filter(f=>f.id!=='har'&&(fearOf(f)>=75||f.rel>=45));
