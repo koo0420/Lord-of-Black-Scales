@@ -529,13 +529,15 @@ function advise(){const a=[],i=income(),P=(t,w,tab)=>a.push({t,w,tab});
  const up=S.men.filter(ready);if(up.length)P(`${j(up[0].n,'이/가')} 승급할 때가 됐어요`,`${title(up[0])} → ${promo(up[0]).n}${up.length>1?`, 그 밖에 ${up.length-1}명`:''}`,'army');
  const ch=S.ws.find(w=>w.r===1&&promoW(w).ok),el=eliteReady().length;if(ch)P(`${j(ch.n,'을/를')} 작업반장으로 세우세요`,'맡은 시설의 생산이 15% 오릅니다','home');else if(el&&S.gem>=WR[1].c)P('정예일꾼으로 올릴 일꾼이 있어요',`${el}명, 한 명에 마정석 ${WR[1].c}. 두 명 몫을 합니다`,'home');
  if(S.rm.store<maxl()&&S.gem+i.gem>cap())P('창고를 올리세요',`한도 ${cap()}. 내일 마정석 ${Math.min(i.gem,S.gem+i.gem-cap())}이 넘쳐 버려집니다`,'home');
- if(S.sec.pt)P('새로 배우고 싶은 것이 있습니다, 주인님',`배움 점수 ${S.sec.pt}점이 남아 있습니다`,'army');
- if(S.lord.pt)P('새 권능을 고르세요',`권능 점수 ${S.lord.pt}점이 남아 있습니다`,'army');
- if(i.net<0)P('버섯밭에 일꾼이 더 필요해요',`식량이 하루 ${-i.net}씩 줄고 있습니다`,'home');
- if(idle()>0)P('쉬는 일꾼을 배치하세요',`${idle()}명이 놀고 있습니다`,'home');
+ // 창고가 더 커질 수 없는데 넘치면, 쓸 곳을 알려 줍니다
+ if(S.rm.store>=maxl()&&S.gem+i.gem>cap()){const k=['mine','haul','smelt','train','well','farm','dorm','nest'].filter(k=>S.rm[k]<maxl()&&S.gem>=roomCost(k)[0]&&S.mana>=roomCost(k)[1])[0];if(k&&S.ap)P(`${j(ROOM[k].n||ROOM[k],'을/를')} 올리세요`,`내일 마정석 ${Math.min(i.gem,S.gem+i.gem-cap())}이 넘쳐 버려집니다. 지금 쓰시는 편이 이득입니다`,'home')}
+ if(S.sec.pt&&Object.values(S.sec.sk).some(n=>n<5))P('새로 배우고 싶은 것이 있습니다, 주인님',`배움 점수 ${S.sec.pt}점이 남아 있습니다`,'army');
+ if(S.lord.pt&&Object.values(S.lord.sk).some(n=>n<4))P('새 권능을 고르세요',`권능 점수 ${S.lord.pt}점이 남아 있습니다`,'army');
+ if(i.net<0){const full=S.job.farm>=jobMax('farm');if(!full||S.rm.farm<maxl())P(full?'버섯밭을 올리세요':'버섯밭에 일꾼이 더 필요해요',`식량이 하루 ${-i.net}씩 줄고 있습니다${full?'. 일꾼 자리가 다 찼습니다':''}`,'home')}
+ if(idle()>0&&['mine','well','farm'].some(k=>S.job[k]<jobMax(k)))P('쉬는 일꾼을 배치하세요',`${idle()}명이 놀고 있습니다`,'home');
  if(wkAll()<wkMax()&&S.gem>=wkCost())P('일꾼을 고용하세요',`마정석 ${wkCost()}, 며칠이면 본전을 뽑습니다`,'home');
  if(armyN()<armyMax()&&S.gem>=20&&S.mana>=8&&i.net>0)P('병력을 소환하세요',`${armyMax()-armyN()}자리 비어 있습니다`,'army');
- if(armyN()>=armyMax())P('산란장을 올리세요','병력이 가득 찼습니다','home');
+ if(armyN()>=armyMax()&&S.rm.nest<maxl())P('산란장을 올리세요',`병력이 가득 찼습니다. 마정석 ${roomCost('nest')[0]}, 마력 ${roomCost('nest')[1]}`,'home');
  const sad=S.men.filter(m=>m.loy<30).sort((x,y)=>x.loy-y.loy)[0];if(sad)P(`${j(sad.n,'이/가')} 풀이 죽었어요`,`충성도 ${Math.round(sad.loy)}. 말을 걸어 주세요`,'army');
  if(S.ap>=2&&armyN()>7)for(const f of free().filter(canReach).sort((x,y)=>fm(x)-fm(y)).slice(0,2))if(known(f)){const w=warPlan(f.id,fit().map(m=>m.id)),q=w.l||w.o;if(q.p>=65){P(`${FD[f.id].n} 원정이 가능해요`,`${TAC[w.t].n} 작전으로 승률 약 ${q.p}%${w.l?' (주인님 참전)':''}`,'foes');break}}
  const f=free().find(f=>f.id==='dwa'&&!f.trade);if(f&&S.gem>=10&&chance(f,'trade')>=50)P('무쇠 화로와 교역하세요',`성공률 ${chance(f,'trade')}%, 매일 마정석 +7`,'foes');

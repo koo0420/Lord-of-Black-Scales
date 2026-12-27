@@ -39,7 +39,7 @@ function home(t){const S=C.S,s=JSON.stringify([S.rm,S.slot,S.core,S.raid&&S.raid
   const q=N.core;px(x,'#2a1420',q.x+q.w/2-30,q.f-70,60,70);px(x,'#c22f45',q.x+q.w/2-16,q.f-62,32,44);px(x,'#ff8d86',q.x+q.w/2-8,q.f-54,12,20);
   for(const k in TINT){const n=N[k];wall(x,n.x,n.y,n.w,n.h,TINT[k]);px(x,'#5e4c56',n.x,n.f,n.w,14);px(x,'#786270',n.x,n.f,n.w,2);if(S.rm[k]!==undefined)PROP[k](x,n,S.rm[k]);if(!S.rm[k]){x.fillStyle='rgba(12,6,16,.45)';x.fillRect(n.x,n.y,n.w,n.h)}}
   front=document.createElement('canvas');front.width=W;front.height=H;const y=front.getContext('2d');const lab=(k,a,b)=>{const n=N[k];text(y,a,n.x+n.w/2,n.y+14*K,12.5);if(b)text(y,b,n.x+n.w/2,n.y+28*K,11.5,'#d9c9b4')};
-  lab('in','입구',S.raid?`침입 ${Math.max(0,S.raid.day-S.day)}일 뒤`:'');S.slot.forEach((o,i)=>lab('s'+i,o?C.TRAP[o.t].n.split(' ').pop():'빈 길목',o?'Lv.'+o.l:''));lab('core','핵',S.core+'%');
+  lab('in','입구',S.raid?S.raid.day-S.day>0?`침입 ${S.raid.day-S.day}일 뒤`:'오늘 밤 침입':'');S.slot.forEach((o,i)=>lab('s'+i,o?C.TRAP[o.t].n.split(' ').pop():'빈 길목',o?'Lv.'+o.l:''));lab('core','핵',S.core+'%');
   for(const k in TINT)lab(k,C.ROOM[k].n,S.rm[k]?`Lv.${S.rm[k]}${S.job[k]!==undefined?` · ${S.job[k]}명`:k==='nest'?` · ${C.armyN()}/${C.armyMax()}`:k==='dorm'?` · ${C.wkAll()}/${C.wkMax()}`:k==='smelt'&&C.smiths()?` · 대장장이 ${C.smiths()}`:''}`:'아직 없음')}
  c.drawImage(back,0,0);const q=reduce?0:t/1000,sc=K>2?3:2;
  const PA={mine:['mine','haul','smelt','store'],well:['well','store'],farm:['farm','store']},mid=(k)=>[N[k].x+N[k].w/2,N[k].f+4];
