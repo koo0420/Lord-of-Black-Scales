@@ -275,7 +275,7 @@ function plans(){if(!S.raid)return null;const key=[S.day,S.gem,S.mana,S.ap,S.men
    if(!c.length)break;let best=null;const at=JSON.stringify(S);for(const s of c.slice(0,9)){doStep(s);const q=o(0,18),sc=val(q);if(!best||sc>best.sc)best={s,sc,q};S=JSON.parse(at)}
    if(best.sc<=cur+2)break;doStep(best.s);steps.push(best.s);cur=best.sc;const q=o(0,40);if(!save&&q.p>=75)save=snap(q);v.full=snap(q)}
   S=real;if(v.full)v.list.push({n:'안전하게',d:'가진 것을 아끼지 않습니다',...v.full});if(real.sec.lv>=3){if(save&&(!v.full||save.steps.length<v.full.steps.length))v.list.push({n:'아껴서',d:'꼭 필요한 만큼만 준비합니다',...save});if(v.lord)v.list.push({n:'주인님이 직접',d:'',steps:[],tac,L:1,o:v.lord,g:0,m:0,ap:0})}else v.list.length=Math.min(1,v.list.length);
-  if(real.sec.lv>=4&&real.raid.id!=='hum'&&real.raid.id!=='all'){const f=foe(real.raid.id);v.peace=[['pact',chance(f,'pact')],['split',chance(f,'split')]].filter(x=>x[1]>0&&DIP[x[0]].ok(f))}}
+  if(real.sec.lv>=4&&real.raid.id!=='hum'&&real.raid.id!=='all'&&!real.raid.rev){const f=foe(real.raid.id);v.peace=[['pact',chance(f,'pact')],['split',chance(f,'split')]].filter(x=>x[1]>0&&DIP[x[0]].ok(f))}}
  S=real;PREP.k=key;PREP.v=v;return v}
 function usePlan(i){const p=plans().list[i];for(const s of p.steps){const r=doStep(s);if(r.err)return r}if(S.raid){S.raid.tac=p.tac;S.raid.L=p.L}return{ok:p.steps.length?'미르네가 준비를 마쳤습니다.':'작전을 정했습니다.'}}
 // 원정 계획: 가장 승률 높은 작전
