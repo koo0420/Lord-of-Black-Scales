@@ -3,7 +3,7 @@
 const C=Core,T=Tales,V=Scene,$=i=>document.getElementById(i),reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let tab='home',open=null,busy=0,war=null,sel=null,evRes=null,evMin=0;
 const F=n=>Math.round(n).toLocaleString('ko-KR'),sg=n=>(n>=0?'+':'')+F(n),J=C.j,small=()=>innerWidth<900;
-let tt;const toast=m=>{$('toast').textContent=m;$('toast').className='on';clearTimeout(tt);tt=setTimeout(()=>$('toast').className='',2800)};
+$('toast').addEventListener('click',()=>$('toast').className='');let tt;const toast=m=>{$('toast').textContent=m;$('toast').className='on';clearTimeout(tt);tt=setTimeout(()=>$('toast').className='',m&&m.includes('\n')?5200:2800)};
 const ic=(k,t)=>`<img class="s" alt="" src="${V.spr(k,t).src}">`,por=(w,e)=>w==='m'?`img/m${C.S.sec.lv}${e||'a'}.webp`:`img/o_${w}.webp`;
 
 // ---------- 저장 ----------
@@ -26,7 +26,7 @@ const cost=(g,m)=>`<span style="color:${C.S.gem<g?'var(--red)':'var(--gem)'}">�
 const B=(a,l,c='',d=0)=>`<button data-a="${a}" class="${c}" ${d?'disabled':''}>${l}</button>`;
 const bar=(v,c='var(--gold)')=>`<div class="bar"><i style="width:${Math.max(0,Math.min(100,v))}%;background:${c}"></i></div>`;
 const LC=v=>v>=70?'var(--ok)':v>=35?'var(--gold)':'var(--red)';
-const eff={mine:l=>`일꾼 자리 ${2+2*l}, 생산 ${100+12*(l-1)}%`,well:l=>`일꾼 자리 ${2+2*l}, 생산 ${100+12*(l-1)}%`,farm:l=>`일꾼 자리 ${2+2*l}, 생산 ${100+12*(l-1)}%`,haul:l=>`전체 생산 ${85+15*l}%`,smelt:l=>`마정석 +${15*l}%, 대장장이 ${l}명, 장비 +${Math.min(5,l)}까지`,store:l=>`한도 ${150+150*l}`,dorm:l=>`일꾼 ${4+3*l}명`,nest:l=>{const n=C.LAMIA.filter(k=>C.UNIT[k].need===l&&l>1).map(k=>C.UNIT[k].n);return`병력 ${6+4*l}명${n.length?', '+n.join('·')+' 해금':''}`},train:l=>`매일 훈련 경험 +${(.6+.7*l).toFixed(1)}`};
+const eff={mine:l=>`일꾼 자리 ${2+2*l}, 생산 ${100+12*(l-1)}%`,well:l=>`일꾼 자리 ${2+2*l}, 생산 ${100+12*(l-1)}%`,farm:l=>`일꾼 자리 ${2+2*l}, 생산 ${100+12*(l-1)}%`,haul:l=>`전체 생산 ${85+15*l}%`,smelt:l=>`마정석 +${15*l}%, 대장장이 ${l}명, 장비 +${Math.min(5,l)}까지`,store:l=>`한도 ${100+250*l}`,dorm:l=>`일꾼 ${4+3*l}명`,nest:l=>{const n=C.LAMIA.filter(k=>C.UNIT[k].need===l&&l>1).map(k=>C.UNIT[k].n);return`병력 ${6+4*l}명${n.length?', '+n.join('·')+' 해금':''}`},train:l=>`매일 훈련 경험 +${(.6+.7*l).toFixed(1)}`};
 
 // ---------- 던전 탭 ----------
 function home(){const S=C.S,i=C.income(),Jb={mine:['채굴장','gem',i.gem],well:['마력샘','mana',i.mana],farm:['버섯밭','food',i.food]};
@@ -92,7 +92,7 @@ function report(){const S=C.S,a=C.advise();let h=`<div class="row"><h3 class="x"
  h+=a.map(x=>B('tab:'+x.tab,`<b>${x.t}</b><br><small>${x.w}</small>`)).join('')||(S.raid?'':'<small>“오늘은 급한 일이 없어요, 주인님. 하루를 보내셔도 좋습니다.”</small>');$('adv').innerHTML=h}
 const feel=p=>p>=80?'“충분히 막을 수 있어요”':p>=55?'“할 만해 보여요”':p>=35?'“아슬아슬해요”':p>=12?'“버겁겠어요”':'“지금 이대로는 안 돼요”';
 function ui(){const S=C.S,i=C.income();if(sel&&!C.man(sel))sel=null;V.view=tab;V.sel=sel;if(V.press&&C.foe(V.press).st!=='free')V.press=null;
- $('res').innerHTML=[['gem',S.gem,i.gem],['mana',S.mana,i.mana],['food',S.food,i.net],['fame',S.fame]].map(([k,v,d])=>`<div title="${k==='fame'?'높을수록 다른 던전들이 두려워합니다':''}"><small>${C.RES[k]}</small><b style="color:var(--${k})">${F(v)}</b><small class="${d<0?'r':''}">${d===undefined?`두려움 +${Math.round(S.fame*.35)}`:sg(d)+'/일'}</small></div>`).join('');
+ $('res').innerHTML=[['gem',S.gem,i.gem],['mana',S.mana,i.mana],['food',S.food,i.net],['fame',S.fame]].map(([k,v,d])=>`<div title="${k==='fame'?'높을수록 다른 던전들이 두려워합니다':''}"><small>${C.RES[k]}</small><b style="color:var(--${k})">${F(v)}${k==='fame'?'':`<small style="color:${v>=C.cap()?'var(--red)':'var(--dim,#a99aa2)'};font-weight:400;display:inline">/${F(C.cap())}</small>`}</b><small class="${d<0?'r':''}">${d===undefined?`두려움 +${Math.round(S.fame*.35)}`:sg(d)+'/일'}</small></div>`).join('');
  const lk=S.ev.length>0;$('day').innerHTML=`<b>${S.day}일째</b><span id="ap" aria-label="행동력 ${S.ap}">${[0,1,2].map(n=>`<i class="${n<S.ap?'on':''}"></i>`).join('')}</span><small>${C.myRank()}위<span class="wide"> · 보관 한도 ${F(C.cap())}</span></small><span class="sp"></span>${B('explore','탐사<span class="wide"><small> 행동력 1</small></span>','',S.ap<1||lk)}${B('end','하루 보내기','go',lk)}`;
  $('tabs').innerHTML=[['home','던전'],['army','병력'],['foes','세력·외교'],['log','기록']].map(([k,n])=>B('tab:'+k,n+(k==='army'&&(S.lord.pt||S.men.some(C.ready))?' ▲':''),tab===k?'on':'')).join('');
  $('panel').innerHTML={home,army,foes,log:logs}[tab]();sub();report();card();save()}
@@ -177,7 +177,7 @@ async function end(){if(busy||C.S.ev.length||evRes)return;const S=C.S;busy=1;
  if(C.raidDue()){prep({kind:'raid',tac:S.raid.tac||C.plans().tac,L:S.raid.L&&C.canLord()?1:0});await new Promise(r=>raidGo=r);raidGo=null;const nm=C.raidName(S.raid),b=await go(),r=C.afterRaid(b);
   if(r.over){ui();const z=await ask('핵이 부서졌습니다',result(r)+'\n\n“아직 끝이 아니에요, 주인님. 백 년도 기다렸는걸요. 하루쯤은 되돌릴 수 있어요.”',[['어제로 되돌리기','','go'],['처음부터 다시','']]);C.S=z?C.fresh():JSON.parse(prevS);if(!z)C.S.core=Math.max(C.S.core,60);busy=0;ui();return}
   ui();await ask(r.win?'침입을 막았습니다':'침입자에게 뚫렸습니다',`${r.win?`전리품 마정석 +${r.loot}, 위명 +5`:`핵 -${r.core}, 마정석 ${r.loot}`}\n${result(r)}`,[['확인','','go']],r.win&&nm==='반란 연합'?'ev_yield':'');await awake(r)}
- const i=C.next();busy=0;ui();toast(`${C.S.day}일째 아침. 마정석 +${i.gem}, 마력 +${i.mana}, 식량 ${sg(i.net)}`);flow()}
+ const i=C.next();busy=0;ui();{const o=i.over,u=i.used,N=(g,m)=>[g&&`마정석 ${g}`,m&&`마력 ${m}`].filter(Boolean).join(', ');toast(`${C.S.day}일째 아침. 마정석 +${i.gem-o.gem}, 마력 +${i.mana-o.mana}, 식량 ${sg(i.net)}${o.gem||o.mana?`\n창고가 가득 차 버려짐: ${N(o.gem,o.mana)}`:''}${u.gem||u.mana?`\n미르네가 건설·고용에 씀: ${N(u.gem,u.mana)}`:''}`)};flow()}
 
 // ---------- 누르기 ----------
 const toPanel=()=>{const n=small();scrollTo({top:n?$('stage').getBoundingClientRect().top+scrollY-$('top').offsetHeight-6:0,behavior:reduce?'auto':'smooth'})};

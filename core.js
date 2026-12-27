@@ -85,7 +85,7 @@ const foe=id=>S.foe.find(f=>f.id===id),free=()=>S.foe.filter(f=>f.st==='free'),a
 const sk=(b,n)=>S.lord.sk[b]>=n;
 
 // ---------- 수치 ----------
-const cap=()=>150+150*S.rm.store+absorbed()*100;
+const cap=()=>100+250*S.rm.store+absorbed()*100;
 const wkMax=()=>4+3*S.rm.dorm+(S.race.kob?4:0),wkAll=()=>S.wk+S.spec.length;
 const armyN=()=>S.men.length;
 const armyMax=()=>6+4*S.rm.nest+absorbed()*4+(sk('reign',3)?6:0);
@@ -134,7 +134,7 @@ function assign(){for(const w of S.ws)w.job=null;const J=S.job={mine:0,well:0,fa
  const F={bal:['mine','well','farm'],gem:['mine','farm','well'],mana:['well','mine','farm'],food:['farm','mine','well']}[S.auto.pol];for(const w of Q.filter(w=>w.r===2)){const k=F.find(k=>!chiefAt(k));if(k)go(w,k)}
  const want=S.auto.pol==='food'?10:S.food<30?6:1;while(income().net<want&&put('farm'));
  const o={bal:['mine','mine','well'],gem:['mine','mine','mine','mine','well'],mana:['well','well','mine'],food:['mine','well','mine']}[S.auto.pol];let i=0,f=0;while(n>0&&f<8){if(put(o[i++%o.length]))f=0;else f++}while(n>0&&put('farm'));sync()}
-function autoBuild(){const f=income();let q=[];if(f.net<2&&S.job.farm>=jobMax('farm'))q.push('farm');if(wkAll()>=wkMax())q.push('dorm');if(armyN()>=armyMax()-1)q.push('nest');q.push(...['mine','well','smelt','haul','store','dorm','nest','farm','train'].sort((a,b)=>S.rm[a]-S.rm[b]));
+function autoBuild(){const f=income();let q=[];if(f.net<2&&S.job.farm>=jobMax('farm'))q.push('farm');if(wkAll()>=wkMax())q.push('dorm');if(S.gem>=cap()*.95||f.gem>cap()*.4)q.unshift('store');if(armyN()>=armyMax()-1)q.push('nest');q.push(...['mine','well','smelt','haul','store','dorm','nest','farm','train'].sort((a,b)=>S.rm[a]-S.rm[b]));
  const k=q.find(k=>S.rm[k]<MAXL);if(!k)return;const[g,m]=roomCost(k);if(S.gem>=g+15&&S.mana>=m+8)build(k,1);if(wkAll()<wkMax()&&S.gem>wkCost()+25)hire()}
 // 전문가: 일꾼 한 명이 전직합니다
 const specMax={smith:()=>S.rm.smelt,envoy:()=>3};
@@ -311,10 +311,10 @@ function next(){
  for(const m of S.men){if(m.hurt)m.hurt--;m.xp+=.6+S.rm.train*.7;if(m.t>1&&m.lv<10&&R()<.05*S.rm.train)m.lv++}
  for(const w of S.ws){if(w.job)w.sk=Math.min(100,w.sk+(w.r?4:3));w.loy=Math.min(100,w.loy+.4)}
  if(S.sec.lv>1&&S.auto.job)assign();
- const i=income();for(const k of['gem','mana'])add(k,i[k]);S.food+=i.net;
+ const i=income();i.over={};for(const k of['gem','mana']){const b=S[k];add(k,i[k]);i.over[k]=Math.max(0,i[k]-(S[k]-b))}S.food+=i.net;
  if(S.food<0){S.food=0;loyAll(-6);log('식량이 떨어져 모두가 굶주렸습니다. 충성도가 떨어집니다.','r')}else S.food=Math.min(S.food,cap());
  for(const m of S.men.slice())if(m.loy<12&&m.t<2&&R()<.35){S.men.splice(S.men.indexOf(m),1);log(`${title(m)} ${j(m.n,'이/가')} 밤사이 흑린궁을 떠났습니다.`,'r')}
- if(S.sec.lv>1&&S.auto.build)autoBuild();secXp(2);bondAdd(.35);
+ {const g=S.gem,m=S.mana;if(S.sec.lv>1&&S.auto.build)autoBuild();i.used={gem:g-S.gem,mana:m-S.mana}}secXp(2);bondAdd(.35);
  if(!S.raid&&S.day>=4&&!S.ph){let c=[];for(const f of free())if(f.pact<S.day||(f.id==='und'&&R()<.04)){const t=cl(fm(f)/might(),.3,1.6),p=.045*FD[f.id].ag*t*(1-f.rel/60)*(f.trade||f.trib?.4:1);if(R()<p)c.push(f)}
   if(c.length){const f=pick(c);if(f.pact>=S.day){f.pact=0;log(`${j(FD[f.id].n,'이/가')} 불가침을 깼습니다!`,'r')}S.raid=mkRaid(f)}
   else if(S.day===4||R()<.09)S.raid={id:'hum',day:S.day+(S.day===4?1:2),num:Math.round(3+S.day*.28)};
@@ -327,6 +327,7 @@ function next(){
 function advise(){const a=[],i=income(),P=(t,w,tab)=>a.push({t,w,tab});
  const up=S.men.filter(ready);if(up.length)P(`${j(up[0].n,'이/가')} 승급할 때가 됐어요`,`${title(up[0])} → ${promo(up[0]).n}${up.length>1?`, 그 밖에 ${up.length-1}명`:''}`,'army');
  const ch=S.ws.find(w=>w.r===1&&promoW(w).ok),el=eliteReady().length;if(ch)P(`${j(ch.n,'을/를')} 작업반장으로 세우세요`,'맡은 시설의 생산이 15% 오릅니다','home');else if(el&&S.gem>=WR[1].c)P('정예일꾼으로 올릴 일꾼이 있어요',`${el}명, 한 명에 마정석 ${WR[1].c}. 두 명 몫을 합니다`,'home');
+ if(S.rm.store<MAXL&&S.gem+i.gem>cap())P('창고를 올리세요',`한도 ${cap()}. 내일 마정석 ${Math.min(i.gem,S.gem+i.gem-cap())}이 넘쳐 버려집니다`,'home');
  if(S.lord.pt)P('새 권능을 고르세요',`권능 점수 ${S.lord.pt}점이 남아 있습니다`,'army');
  if(i.net<0)P('버섯밭에 일꾼이 더 필요해요',`식량이 하루 ${-i.net}씩 줄고 있습니다`,'home');
  if(idle()>0)P('쉬는 일꾼을 배치하세요',`${idle()}명이 놀고 있습니다`,'home');
