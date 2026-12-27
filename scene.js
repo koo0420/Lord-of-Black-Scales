@@ -79,7 +79,7 @@ cv.addEventListener('click',e=>{const b=cv.getBoundingClientRect(),x=(e.clientX-
  else{let bd=1e9;for(const[m,mx,my,z]of men){const d=Math.hypot(x-mx,(y-(my-16*z)));if(d<24*z&&d<bd){bd=d;hit={man:m.id}}}if(!hit)hit={man:null}}
  if(hit&&Scene.on)Scene.on(hit)});
 // 나중에 받은 그림을 여기에 적으면 쓰입니다: 전투 배경 'bg_home','bg_kob'…(img/이름.webp), 이야기 장면 'cg_prologue','cg_bond2'…,'cg_end'
-const ART=[];
+const ART=['bg_home','bg_kob','bg_und','bg_dwa','bg_orc','bg_har','cg_prologue','cg_bond2','cg_bond3','cg_bond4','cg_end'];
 // 병사 대화 그림: d_병종(여성), d_병종_m(남성). 없는 것은 도트로 대신합니다.
 const DP=['spear','shield','witch','venom','shadow','healer','guard','hero','general','supreme'];
 const face=m=>{if(!C.LAMIA.includes(m.k))return null;const k=(m.t===4?'supreme':m.t===3?'general':m.t===2?'hero':m.k)+(m.g==='m'?'_m':'');return DP.includes(k)?`img/d_${k}.webp`:null};
