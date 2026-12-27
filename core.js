@@ -74,7 +74,7 @@ const eliteReady=()=>S.ws.filter(w=>{if(w.r)return false;const p=promoW(w);retur
 function upAll(){let c=0;for(const w of eliteReady().sort((a,b)=>b.sk-a.sk))if(!upW(w.id).err)c++;return c?{ok:`${c}명이 정예일꾼이 되었습니다.`}:E('마정석이 부족합니다.')}
 function moveW(id,k){const w=wkr(id);if(!w)return{};if(k&&w.job!==k){if(S.job[k]>=jobMax(k))return E(`${JOB[k]} 자리가 가득 찼습니다. 다른 일꾼을 먼저 빼 주세요.`);if(w.r===2&&chiefAt(k))return E(`${JOB[k]}에는 이미 작업반장이 있습니다.`)}w.job=k||null;S.auto.job=0;sync();return{}}
 const addW=(n,o)=>{for(let i=0;i<n;i++)S.ws.push(mkW(null,o));sync()};
-function fresh(){const o={v:2,day:1,ap:3,gem:70,mana:45,food:45,fame:0,core:100,uid:0,
+function fresh(){const o={v:2,day:1,ap:3,gem:100,mana:45,food:45,fame:0,core:100,uid:0,
  rm:{mine:1,haul:1,smelt:0,store:1,well:1,farm:1,dorm:1,nest:1,train:0},wk:5,job:{mine:2,well:1,farm:2},ws:[],spec:[],gear:{},forge:0,
  slot:[null,null,null,null],men:[],grave:[],race:{},lord:{lv:1,xp:0,fat:0,out:0,pt:0,sk:{ruin:0,reign:0,dom:0}},sec:{xp:0,lv:1},bond:{v:4,st:1,talk:0},talked:0,wtalk:0,auto:{job:1,build:1,pol:'bal',save:1},
  foe:FOE.map(f=>({id:f.id,num:f.n0,rel:f.id==='dwa'?10:f.id==='orc'?-20:-5,fear:0,st:'free',pact:0,trade:0,trib:0,spy:0,over:0})),
@@ -97,7 +97,7 @@ const eats=()=>wkAll()+S.men.reduce((a,m)=>a+(UNIT[m.k].food??1),0);
 const smiths=()=>S.spec.filter(s=>s.k==='smith').length,envoys=()=>S.spec.filter(s=>s.k==='envoy');
 function income(){
  const lv=k=>1+.12*(S.rm[k]-1),p=pct(),dm=sk('dom',3)?1.5:1;
- const o={gem:hands('mine')*4*lv('mine')*p*(1+.15*S.rm.smelt)*(S.race.dwa?1.25:1),mana:hands('well')*4*lv('well')*p,food:hands('farm')*7*lv('farm')*p};
+ const o={gem:hands('mine')*6*lv('mine')*p*(1+.15*S.rm.smelt)*(S.race.dwa?1.25:1),mana:hands('well')*4*lv('well')*p,food:hands('farm')*7*lv('farm')*p};
  const src=[['채굴장',Math.round(o.gem)]];
  for(const f of S.foe){let g=0;if(f.st==='vassal')g=(8+f.num*.25)*dm;else if(f.st==='absorb')g=12;else g=(f.trade?7:0)+(f.trib?8*dm:0);g=Math.round(g);if(g){o.gem+=g;src.push([FD[f.id].n,g])}}
  for(const k in o)o[k]=Math.round(o[k]);o.eat=eats();o.net=o.food-o.eat;o.src=src;return o}
