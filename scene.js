@@ -80,7 +80,10 @@ cv.addEventListener('click',e=>{const b=cv.getBoundingClientRect(),x=(e.clientX-
  if(hit&&Scene.on)Scene.on(hit)});
 // 나중에 받은 그림을 여기에 적으면 쓰입니다: 전투 배경 'bg_home','bg_kob'…(img/이름.webp), 이야기 장면 'cg_prologue','cg_bond2'…,'cg_end'
 const ART=[];
+// 병사 대화 그림: d_병종(여성), d_병종_m(남성). 없는 것은 도트로 대신합니다.
+const DP=['spear','shield','witch','venom','shadow','healer','guard','hero','general','supreme'];
+const face=m=>{if(!C.LAMIA.includes(m.k))return null;const k=(m.t===4?'supreme':m.t===3?'general':m.t===2?'hero':m.k)+(m.g==='m'?'_m':'');return DP.includes(k)?`img/d_${k}.webp`:null};
 const BG={};function bg(k){if(ART.includes('bg_'+k)&&ok(img('bg_'+k+'.webp')))return img('bg_'+k+'.webp');if(BG[k])return BG[k];const o=document.createElement('canvas');o.width=W;o.height=540;const x=o.getContext('2d'),T={home:'#3d2f42',kob:'#3a4630',und:'#33364c',dwa:'#4c3528',orc:'#4a2826',har:'#30284a'}[k]||'#3d2f42';wall(x,0,0,W,210,T);for(let y=210;y<540;y+=30)for(let i=-1;i<9;i++){seed=y*31+i*7+3;x.fillStyle=T;x.fillRect(i*124+(y/30%2)*60,y,122,28);x.fillStyle=`rgba(255,225,210,${.05+rnd()*.07})`;x.fillRect(i*124+(y/30%2)*60,y,122,28)}for(let i=0;i<5;i++){const a=90+i*196;px(x,'#241a2a',a-12,0,24,206);px(x,'#ffb04a',a-6,92,12,16);px(x,'#fff0a8',a-2,98,4,8);const g=x.createRadialGradient(a,100,4,a,100,110);g.addColorStop(0,'rgba(255,180,90,.35)');g.addColorStop(1,'rgba(255,180,90,0)');x.fillStyle=g;x.fillRect(a-110,0,220,220)}return BG[k]=o}
 requestAnimationFrame(loop);addEventListener('resize',size);
 for(const a of ART)img(a+'.webp');
-return{ART,pause:0,on:null,img,ok,spr,put,bg,text,MS,COL,SPR,W,set view(v){if(v!==view){view=v;size()}},get view(){return view},set sel(v){sel=v},get sel(){return sel},set press(v){press=v},get press(){return press},size}})();
+return{ART,face,pause:0,on:null,img,ok,spr,put,bg,text,MS,COL,SPR,W,set view(v){if(v!==view){view=v;size()}},get view(){return view},set sel(v){sel=v},get sel(){return sel},set press(v){press=v},get press(){return press},size}})();

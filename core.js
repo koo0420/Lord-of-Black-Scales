@@ -46,11 +46,15 @@ const SK={
  reign:{n:'군림',d:'병력과 충성도를 키웁니다',s:[['군주의 기세','참전하면 아군 공격력 +15%'],['두터운 신망','충성도가 50% 더 오름'],['넓은 산란장','병력 한도 +6'],['한 명도 버리지 않는다','참전한 전투의 전사자 절반']]},
  dom:{n:'지배',d:'두려움과 외교로 이깁니다',s:[['위압','모든 던전의 두려움 +10'],['꿰뚫는 눈','외교 성공률 +12%'],['지배자의 몫','조공과 봉신 수입 +50%'],['공포','전투가 시작될 때 적의 12%가 도망']]}};
 const PER=[{n:'수줍음',like:'praise',no:'joke'},{n:'호탕함',like:'joke',no:'listen'},{n:'우직함',like:'advise',no:'joke'},{n:'외로움',like:'listen',no:'advise'}];
-const NA=['네리','오르가','시아','벨렌','다린','루카','이스라','마레','토르','핀','엘바','로샨','카심','유나','세드','아일라','브란','니카','하산','리에','파벨','미로','타샤','고르','셀마','진','아루','베라','솔','테오','라즈','에다','몬','키라','한','오딘','수리','렌','보리스','야라','두만','페이','가야','소렌','미카','로웬','비스','엘린','조라','산','코라','하르','누리','델','이반','슈','루나','케일','모나','타르','에릭','비올','잔','오스카','리사','덴','아스','힐다','쿤','메이'];
+// 이름과 성별. 그림자 라미아와 근위대는 여성만으로 이루어진 부대입니다.
+const NAF=['네리','시아','이스라','마레','유나','아일라','니카','리에','미로','타샤','셀마','아루','베라','에다','키라','수리','야라','가야','미카','엘린','조라','코라','누리','루나','모나','비올','리사','힐다','메이','슈','페이','솔','비스','노아','테사','이레'];
+const NAM=['오르가','벨렌','다린','루카','토르','핀','카심','세드','브란','하산','파벨','고르','진','테오','라즈','몬','한','오딘','렌','보리스','두만','소렌','로웬','산','하르','델','이반','케일','에릭','잔','오스카','덴','아스','쿤','타르','로샨','엘바'];
+const NA=[...NAF,...NAM],ONLYF=['shadow','guard'];
+const sexOf=(k,n)=>ONLYF.includes(k)?'f':NAM.includes(n.split(' ').pop())?'m':'f';
 const NX=['','둘째 ','셋째 ','넷째 ','다섯째 '];
 
 let S;
-const mkMan=(k,loy)=>{let n='',i=0;do{n=(i>40?pick(NX.slice(1)):'')+pick(NA);i++}while(i<120&&S.men.some(m=>m.n===n));return{id:++S.uid,n,k,loy:loy??ri(38,55),xp:0,t:0,lv:1,p:ri(0,3),tr:null,hurt:0,war:0}};
+const mkMan=(k,loy)=>{const g=ONLYF.includes(k)||R()<.5?'f':'m',P=g==='f'?NAF:NAM;let n='',i=0;do{n=(i>40?pick(NX.slice(1)):'')+pick(P);i++}while(i<120&&S.men.some(m=>m.n===n));return{id:++S.uid,n,g,k,loy:loy??ri(38,55),xp:0,t:0,lv:1,p:ri(0,3),tr:null,hurt:0,war:0}};
 function fresh(){const o={v:2,day:1,ap:3,gem:70,mana:45,food:45,fame:0,core:100,uid:0,
  rm:{mine:1,haul:1,smelt:0,store:1,well:1,farm:1,dorm:1,nest:1,train:0},wk:5,job:{mine:2,well:1,farm:2},spec:[],gear:{},forge:0,
  slot:[null,null,null,null],men:[],grave:[],race:{},lord:{lv:1,xp:0,fat:0,out:0,pt:0,sk:{ruin:0,reign:0,dom:0}},sec:{xp:0,lv:1},bond:{v:4,st:1,talk:0},talked:0,auto:{job:1,build:1,pol:'bal',save:1},
@@ -112,7 +116,7 @@ function autoBuild(){const f=income();let q=[];if(f.net<2&&S.job.farm>=jobMax('f
  const k=q.find(k=>S.rm[k]<MAXL);if(!k)return;const[g,m]=roomCost(k);if(S.gem>=g+15&&S.mana>=m+8)build(k,1);if(wkAll()<wkMax()&&S.gem>wkCost()+25)hire()}
 // 전문가: 일꾼 한 명이 전직합니다
 const specMax={smith:()=>S.rm.smelt,envoy:()=>3};
-function special(k){if(S.wk<4)return E('일꾼이 너무 적습니다.');if(S.spec.filter(s=>s.k===k).length>=specMax[k]())return E(k==='smith'?'제련소 레벨만큼만 둘 수 있습니다.':'사절은 3명까지입니다.');if(!pay(30,15))return E('마정석 30, 마력 15가 필요합니다.');loseW();const m=mkMan('spear',50);S.spec.push({id:m.id,n:m.n,k,loy:m.loy,p:m.p,at:null});if(S.auto.job&&S.sec.lv>1)assign();log(`${j(m.n,'이/가')} ${j(k==='smith'?'대장장이':'사절','이/가')} 되었습니다.`,'g');return{ok:`${j(m.n,'이/가')} 전직했습니다.`}}
+function special(k){if(S.wk<4)return E('일꾼이 너무 적습니다.');if(S.spec.filter(s=>s.k===k).length>=specMax[k]())return E(k==='smith'?'제련소 레벨만큼만 둘 수 있습니다.':'사절은 3명까지입니다.');if(!pay(30,15))return E('마정석 30, 마력 15가 필요합니다.');loseW();const m=mkMan('spear',50);S.spec.push({id:m.id,n:m.n,g:m.g,k,loy:m.loy,p:m.p,at:null});if(S.auto.job&&S.sec.lv>1)assign();log(`${j(m.n,'이/가')} ${j(k==='smith'?'대장장이':'사절','이/가')} 되었습니다.`,'g');return{ok:`${j(m.n,'이/가')} 전직했습니다.`}}
 const gear=k=>S.gear[k]||{w:0,a:0},gearMax=()=>Math.min(5,S.rm.smelt);
 const gearCost=l=>25*(l+1);
 function forge(k,t){if(S.forge>=smiths())return E(smiths()?'오늘은 대장장이가 모두 일했습니다.':'대장장이가 필요합니다. 던전 탭에서 일꾼을 전직시켜 주세요.');const g=S.gear[k]||(S.gear[k]={w:0,a:0});if(g[t]>=gearMax())return E('제련소 레벨이 더 필요합니다.');if(!pay(gearCost(g[t])))return E('마정석이 부족합니다.');g[t]++;S.forge++;log(`${UNIT[k].n} ${t==='w'?'무기':'갑옷'} +${g[t]}`);return{ok:`모든 ${UNIT[k].n}의 ${j(t==='w'?'무기':'갑옷','이/가')} +${g[t]} 되었습니다.`}}
@@ -310,5 +314,6 @@ function advise(){const a=[],i=income(),P=(t,w,tab)=>a.push({t,w,tab});
  const f=free().find(f=>f.id==='dwa'&&!f.trade);if(f&&S.gem>=10&&chance(f,'trade')>=50)P('무쇠 화로와 교역하세요',`성공률 ${chance(f,'trade')}%, 매일 마정석 +7`,'foes');
  const s=free().filter(f=>!known(f)).sort((x,y)=>fm(x)-fm(y))[0];if(s&&armyN()>8)P(`${FD[s.id].n}에 첩보를 보내세요`,'병력과 작전을 알면 승률이 보입니다','foes');
  return a.slice(0,3)}
-return{get S(){return S},set S(v){S=v},fresh,RES,ROOM,UNIT,LAMIA,TRAP,TAC,TIER,TR,FD,SEC,POL,BOND,SK,PER,SPOIL,DIP,MAXL,j,cl,ri,pick,counter,foe,free,cap,wkMax,wkAll,wkCost,armyN,armyMax,cnt,jobMax,idle,income,might,fm,ranks,myRank,fearOf,roomCost,trapCost,build,trap,hire,setJob,assign,special,specMax,smiths,envoys,gear,gearMax,gearCost,forge,dispatch,avail,unitLim,summon,dismiss,man,title,promo,ready,promote,talk,feast,live,addLord,step,skill,run,danger,rescue,fit,canLord,lordWait,rest,lordNeed,learn,sk,odds,known,warB,raidB,raidTac,raidName,attack,afterWar,spoil,afterRaid,plans,usePlan,stepName,warPlan,chance,dip,call,explore,event,choose,raidDue,next,advise,check,log,add,loyAll,lordXp,secXp,bondAdd,loseW,assignIf:()=>{if(S.sec.lv>1&&S.auto.job)assign()},mkMan,mkVassal,loyal}})();
+const setS=v=>{S=v;if(v)for(const m of v.men||[])if(!m.g)m.g=sexOf(m.k,m.n)};
+return{get S(){return S},set S(v){setS(v)},fresh,RES,ROOM,UNIT,LAMIA,TRAP,TAC,TIER,TR,FD,SEC,POL,BOND,SK,PER,SPOIL,DIP,MAXL,j,cl,ri,pick,counter,foe,free,cap,wkMax,wkAll,wkCost,armyN,armyMax,cnt,jobMax,idle,income,might,fm,ranks,myRank,fearOf,roomCost,trapCost,build,trap,hire,setJob,assign,special,specMax,smiths,envoys,gear,gearMax,gearCost,forge,dispatch,avail,unitLim,summon,dismiss,man,title,promo,ready,promote,talk,feast,live,addLord,step,skill,run,danger,rescue,fit,canLord,lordWait,rest,lordNeed,learn,sk,odds,known,warB,raidB,raidTac,raidName,attack,afterWar,spoil,afterRaid,plans,usePlan,stepName,warPlan,chance,dip,call,explore,event,choose,raidDue,next,advise,check,log,add,loyAll,lordXp,secXp,bondAdd,loseW,assignIf:()=>{if(S.sec.lv>1&&S.auto.job)assign()},mkMan,mkVassal,loyal}})();
 if(typeof module!=='undefined')module.exports=Core;
