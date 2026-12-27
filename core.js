@@ -1,0 +1,314 @@
+// 흑린의 군주 - 게임 규칙. 화면과 분리되어 있어 node에서 그대로 시험할 수 있습니다.
+const Core=(()=>{
+const R=Math.random,ri=(a,b)=>a+Math.floor(R()*(b-a+1)),pick=a=>a[Math.floor(R()*a.length)],cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+// 받침에 맞는 조사 붙이기: j('드워프','이/가')
+const j=(w,p)=>{const [a,b]=p.split('/'),c=w.charCodeAt(w.length-1),f=c>=0xac00&&c<=0xd7a3?(c-0xac00)%28:0;return w+(p==='으로/로'?(f&&f!==8?a:b):(f?a:b))};
+
+// ---------- 데이터 ----------
+const RES={gem:'마정석',mana:'마력',food:'식량',fame:'위명'};
+const ROOM={mine:{n:'채굴장'},haul:{n:'운반로'},smelt:{n:'제련소'},store:{n:'창고'},well:{n:'마력샘'},farm:{n:'버섯밭'},dorm:{n:'일꾼 숙소'},nest:{n:'산란장'},train:{n:'훈련장'}};
+const MAXL=8;
+// w: 공격받을 확률 가중치, need: 필요한 산란장 레벨, c: [마정석, 마력]
+const UNIT={
+ spear:{n:'창병',atk:6,hp:22,hit:1,w:1,v:10,c:[18,8],need:1,d:'기본 병력'},
+ shield:{n:'방패병',atk:3,hp:44,hit:1,w:3,v:10,c:[20,8],need:1,d:'적의 공격을 대신 맞습니다'},
+ venom:{n:'독니 사수',atk:5,hp:16,hit:1,w:.6,v:13,c:[24,16],need:2,sp:'poison',d:'맞은 적이 매 턴 독 피해를 입습니다'},
+ witch:{n:'주술사',atk:6,hp:15,hit:2,w:.6,v:15,c:[28,26],need:3,d:'한 번에 둘을 공격합니다'},
+ shadow:{n:'그림자 라미아',atk:11,hp:18,hit:1,w:.4,v:16,c:[36,22],need:3,sp:'back',d:'적 후방을 노립니다. 첩보와 이간질에도 도움이 됩니다'},
+ healer:{n:'치유사',atk:2,hp:18,hit:1,w:.5,v:14,c:[30,30],need:3,sp:'heal',d:'아군을 치료하고 전투 뒤 전사자를 줄입니다'},
+ guard:{n:'근위대',atk:13,hp:48,hit:1,w:2,v:26,c:[80,45],need:5,lim:1,sp:'guard',d:'주인과 함께 싸우면 공격력이 50% 오릅니다'},
+ kobold:{n:'코볼트 돌팔매꾼',atk:5,hp:14,hit:1,w:1,v:7,c:[10,2],race:'kob',d:'싸고 빠르게 모입니다'},
+ bone:{n:'해골 병사',atk:5,hp:20,hit:1,w:1.5,v:9,c:[8,20],race:'und',food:0,d:'식량을 먹지 않습니다'},
+ dwarf:{n:'드워프 망치병',atk:12,hp:22,hit:1,w:.8,v:14,c:[38,8],race:'dwa',d:'한 방이 강합니다'},
+ orc:{n:'오크 광전사',atk:10,hp:32,hit:1,w:1.5,v:16,c:[34,14],race:'orc',d:'공격과 체력이 모두 높습니다'},
+ harpy:{n:'하피 습격자',atk:8,hp:18,hit:2,w:.5,v:17,c:[34,30],race:'har',d:'한 번에 둘을 공격하고 잘 맞지 않습니다'},
+ human:{n:'모험가',atk:7,hp:26,hit:1,w:1,v:11}};
+const LAMIA=['spear','shield','venom','witch','shadow','healer','guard'];
+const TRAP={spike:{n:'가시 함정',d:'침입자에게 피해'},fog:{n:'독안개',d:'침입자 공격력 감소'},post:{n:'감시 초소',d:'아군 공격력 증가'}};
+const TAC={rush:{n:'돌격',b:'flank'},flank:{n:'우회',b:'hold'},hold:{n:'수비',b:'rush'}};
+const counter=t=>Object.keys(TAC).find(k=>TAC[k].b===t);
+// 승급 단계: 능력 배수와 조건
+const TIER=[{n:'병사',a:1,h:1,v:1},{n:'정예병',a:1.4,h:1.4,v:1.5,need:{xp:30,loy:40},c:25},{n:'영웅',a:2,h:3,v:3.5,hit:1},{n:'장군',a:2.8,h:4.5,v:6,hit:1,need:{lv:4,loy:60},c:120,lead:.08},{n:'대장군',a:4.2,h:7.5,v:11,hit:2,need:{lv:8,loy:85},c:300,lead:.15}];
+const TR={brave:{n:'용맹',d:'공격력 +40%'},iron:{n:'철벽',d:'체력 +50%'},lead:{n:'지휘',d:'아군 공격력 +8%'}};
+const FOE=[
+ {id:'kob',n:'이끼 굴',l:'피크',lt:'잔꾀꾼',r:'코볼트',u:'kobold',n0:28,g:.4,ag:.4,lord:[10,2,110],tac:'flank',ty:'눈치꾼',d:'강한 쪽에 붙습니다. 약해 보이면 얕봅니다.'},
+ {id:'und',n:'뼈무덤',l:'모르웬',lt:'묘지기',r:'언데드',u:'bone',n0:31,g:.72,ag:.8,lord:[12,2,180],tac:'hold',ty:'배신형',d:'다정하게 웃지만 약속을 가볍게 여깁니다.'},
+ {id:'dwa',n:'무쇠 화로',l:'브롬',lt:'장인',r:'드워프',u:'dwarf',n0:31,g:.68,ag:.25,lord:[20,2,260],tac:'hold',ty:'상인형',d:'거래를 좋아하고 먼저 싸움을 걸지 않습니다.'},
+ {id:'orc',n:'붉은 송곳니',l:'가르쉬',lt:'전쟁광',r:'오크',u:'orc',n0:38,g:1.0,ag:1.3,lord:[18,3,340],tac:'rush',ty:'호전형',d:'힘만 존중합니다. 이긴 상대는 인정합니다.'},
+ {id:'har',n:'검은 날개 회랑',l:'셀리아',lt:'여백작',r:'하피',u:'harpy',n0:50,g:1.35,ag:.6,lord:[18,4,420],tac:'flank',ty:'오만형',d:'이 층의 1등. 약한 던전은 상대하지 않습니다.'}];
+const FD=Object.fromEntries(FOE.map(f=>[f.id,f]));
+const SEC=[{n:'시녀',xp:0,d:'아침 보고와 할 일 추천'},{n:'집사',xp:60,d:'자동 배치와 건설, 방어 준비 제안'},{n:'책사',xp:170,d:'승률 계산과 방어 계획 세 가지, 외교 성공률 +10%'},{n:'재상',xp:330,d:'싸우지 않고 침입을 막는 길, 외교 성공률 +20%'}];
+const POL={bal:'균형',gem:'마정석 우선',mana:'마력 우선',food:'식량 우선'};
+const BOND=[{n:'충성',at:0},{n:'염려',at:20},{n:'특별함',at:45},{n:'애틋함',at:72},{n:'말하지 못한 마음',at:96}];
+// 카엔의 성장 세 갈래. 앞의 것을 배워야 다음이 열립니다.
+const SK={
+ ruin:{n:'파멸',d:'혼자 적을 쓸어버립니다',s:[['압도','공격력 +25%'],['연속 가르기','대지 가르기를 전투당 2번 사용'],['난무','공격 횟수 +2'],['재앙의 등장','참전하는 순간 적 전체에 큰 피해']]},
+ reign:{n:'군림',d:'병력과 충성도를 키웁니다',s:[['군주의 기세','참전하면 아군 공격력 +15%'],['두터운 신망','충성도가 50% 더 오름'],['넓은 산란장','병력 한도 +6'],['한 명도 버리지 않는다','참전한 전투의 전사자 절반']]},
+ dom:{n:'지배',d:'두려움과 외교로 이깁니다',s:[['위압','모든 던전의 두려움 +10'],['꿰뚫는 눈','외교 성공률 +12%'],['지배자의 몫','조공과 봉신 수입 +50%'],['공포','전투가 시작될 때 적의 12%가 도망']]}};
+const PER=[{n:'수줍음',like:'praise',no:'joke'},{n:'호탕함',like:'joke',no:'listen'},{n:'우직함',like:'advise',no:'joke'},{n:'외로움',like:'listen',no:'advise'}];
+const NA=['네리','오르가','시아','벨렌','다린','루카','이스라','마레','토르','핀','엘바','로샨','카심','유나','세드','아일라','브란','니카','하산','리에','파벨','미로','타샤','고르','셀마','진','아루','베라','솔','테오','라즈','에다','몬','키라','한','오딘','수리','렌','보리스','야라','두만','페이','가야','소렌','미카','로웬','비스','엘린','조라','산','코라','하르','누리','델','이반','슈','루나','케일','모나','타르','에릭','비올','잔','오스카','리사','덴','아스','힐다','쿤','메이'];
+const NX=['','둘째 ','셋째 ','넷째 ','다섯째 '];
+
+let S;
+const mkMan=(k,loy)=>{let n='',i=0;do{n=(i>40?pick(NX.slice(1)):'')+pick(NA);i++}while(i<120&&S.men.some(m=>m.n===n));return{id:++S.uid,n,k,loy:loy??ri(38,55),xp:0,t:0,lv:1,p:ri(0,3),tr:null,hurt:0,war:0}};
+function fresh(){const o={v:2,day:1,ap:3,gem:70,mana:45,food:45,fame:0,core:100,uid:0,
+ rm:{mine:1,haul:1,smelt:0,store:1,well:1,farm:1,dorm:1,nest:1,train:0},wk:5,job:{mine:2,well:1,farm:2},spec:[],gear:{},forge:0,
+ slot:[null,null,null,null],men:[],grave:[],race:{},lord:{lv:1,xp:0,fat:0,out:0,pt:0,sk:{ruin:0,reign:0,dom:0}},sec:{xp:0,lv:1},bond:{v:4,st:1,talk:0},talked:0,auto:{job:1,build:1,pol:'bal',save:1},
+ foe:FOE.map(f=>({id:f.id,num:f.n0,rel:f.id==='dwa'?10:f.id==='orc'?-20:-5,fear:0,st:'free',pact:0,trade:0,trib:0,spy:0,over:0})),
+ raid:null,ev:[],log:[],ph:0,best:6,won:0,st:{win:0,lose:0,kill:0},flag:{},ts:0};
+ const keep=S;S=o;for(let i=0;i<3;i++)o.men.push(mkMan('spear',50));for(let i=0;i<2;i++)o.men.push(mkMan('shield',50));S=keep;return o}
+const log=(m,c='')=>{S.log.unshift({d:S.day,m,c});S.log.length=Math.min(S.log.length,90)};
+const foe=id=>S.foe.find(f=>f.id===id),free=()=>S.foe.filter(f=>f.st==='free'),absorbed=()=>S.foe.filter(f=>f.st==='absorb').length;
+const sk=(b,n)=>S.lord.sk[b]>=n;
+
+// ---------- 수치 ----------
+const cap=()=>150+150*S.rm.store+absorbed()*100;
+const wkMax=()=>4+3*S.rm.dorm+(S.race.kob?4:0),wkAll=()=>S.wk+S.spec.length;
+const armyN=()=>S.men.length;
+const armyMax=()=>6+4*S.rm.nest+absorbed()*4+(sk('reign',3)?6:0);
+const cnt=k=>S.men.filter(m=>m.k===k).length;
+const jobMax=k=>2+2*S.rm[k];
+const idle=()=>S.wk-S.job.mine-S.job.well-S.job.farm;
+const pct=()=>.85+.15*S.rm.haul;
+const eats=()=>wkAll()+S.men.reduce((a,m)=>a+(UNIT[m.k].food??1),0);
+const smiths=()=>S.spec.filter(s=>s.k==='smith').length,envoys=()=>S.spec.filter(s=>s.k==='envoy');
+function income(){
+ const lv=k=>1+.12*(S.rm[k]-1),p=pct(),dm=sk('dom',3)?1.5:1;
+ const o={gem:S.job.mine*4*lv('mine')*p*(1+.15*S.rm.smelt)*(S.race.dwa?1.25:1),mana:S.job.well*4*lv('well')*p,food:S.job.farm*7*lv('farm')*p};
+ const src=[['채굴장',Math.round(o.gem)]];
+ for(const f of S.foe){let g=0;if(f.st==='vassal')g=(8+f.num*.25)*dm;else if(f.st==='absorb')g=12;else g=(f.trade?7:0)+(f.trib?8*dm:0);g=Math.round(g);if(g){o.gem+=g;src.push([FD[f.id].n,g])}}
+ for(const k in o)o[k]=Math.round(o[k]);o.eat=eats();o.net=o.food-o.eat;o.src=src;return o}
+const manV=m=>UNIT[m.k].v*TIER[m.t].v*(m.t>1?1+.06*(m.lv-1):1);
+const fm=f=>Math.round(f.num*UNIT[FD[f.id].u].v+20);
+const might=()=>Math.round(S.men.reduce((a,m)=>a+manV(m),0)+Object.values(S.rm).reduce((a,b)=>a+b,0)*3+S.foe.reduce((a,f)=>a+(f.st==='vassal'?fm(f)*.4:f.st==='absorb'?25:0),0));
+const ranks=()=>[{id:'me',n:'흑린궁',m:might()},...S.foe.filter(f=>f.st==='free'||f.st==='vassal').map(f=>({id:f.id,n:FD[f.id].n,m:fm(f),st:f.st}))].sort((a,b)=>b.m-a.m);
+const myRank=()=>ranks().filter(r=>r.st!=='vassal').findIndex(r=>r.id==='me')+1;
+const fearOf=f=>Math.round(cl(45*(might()/fm(f)-.8)+S.fame*.35+f.fear+(sk('dom',1)?10:0),0,100));
+const roomCost=k=>{const l=S.rm[k]+1;return[Math.round(16*Math.pow(l,1.8)),Math.round(6*l)]};
+const trapCost=l=>[22*(l+1),12*(l+1)];
+const pay=(g,m=0)=>{if(S.gem<g||S.mana<m)return false;S.gem-=g;S.mana-=m;return true};
+const add=(k,n)=>{S[k]=k==='fame'?Math.max(0,S[k]+n):cl(Math.round(S[k]+n),0,Math.max(cap(),S[k]))};
+const loyAdd=(m,n)=>{if(n>0&&sk('reign',2))n*=1.5;m.loy=cl(m.loy+n,0,100)};
+const loyAll=n=>S.men.forEach(m=>loyAdd(m,n));
+const secXp=n=>{S.sec.xp+=n;while(S.sec.lv<SEC.length&&S.sec.xp>=SEC[S.sec.lv].xp){S.sec.lv++;log(`미르네가 ${j(SEC[S.sec.lv-1].n,'으로/로')} 성장했습니다.`,'g');S.ev.push({t:'sec',a:S.sec.lv})}};
+const bondAdd=n=>{S.bond.v=cl(S.bond.v+n,0,100);if(S.bond.st<BOND.length&&S.bond.v>=BOND[S.bond.st].at){S.bond.st++;S.ev.push({t:'bond',a:S.bond.st})}};
+const lordNeed=()=>45*S.lord.lv;
+const lordXp=n=>{S.lord.xp+=n;while(S.lord.xp>=lordNeed()){S.lord.xp-=lordNeed();S.lord.lv++;S.lord.pt++;log(`카엔이 ${S.lord.lv}레벨이 되었습니다. 권능을 하나 고를 수 있습니다.`,'g')}};
+const learn=b=>{const l=S.lord;if(!l.pt)return E('권능 점수가 없습니다.');if(l.sk[b]>=4)return E('이 갈래를 모두 익혔습니다.');l.pt--;const s=SK[b].s[l.sk[b]++];log(`권능 “${s[0]}”을 익혔습니다.`,'g');return{ok:`${s[0]}: ${s[1]}`}};
+const E=m=>({err:m}),need=n=>S.ap<n?E('오늘 쓸 행동력이 부족합니다. 하루를 보내면 다시 찹니다.'):null;
+// 호칭: 세력이 큰 주인만 이름을 부릅니다. 셀리아는 마지막까지 이름을 고집합니다.
+const call=id=>{const f=foe(id);if(f.st==='vassal')return'주군';if(id==='har')return'카엔';return fm(f)>might()?'카엔':'흑린궁주'};
+
+// ---------- 던전 ----------
+function build(k,auto){const[g,m]=roomCost(k);if(S.rm[k]>=MAXL)return E('최고 레벨입니다.');const e=!auto&&need(1);if(e)return e;if(!pay(g,m))return E('자원이 부족합니다.');if(!auto)S.ap--;S.rm[k]++;log(`${auto?'미르네 · ':''}${ROOM[k].n} ${S.rm[k]}레벨`);if(S.auto.job&&S.sec.lv>1)assign();check();return{ok:`${j(ROOM[k].n,'이/가')} ${S.rm[k]}레벨이 되었습니다.`}}
+function trap(i,t){const o=S.slot[i],l=o&&o.t===t?o.l:0;if(l>=5)return E('최고 레벨입니다.');const e=need(1);if(e)return e;if(!pay(...trapCost(l)))return E('자원이 부족합니다.');S.ap--;S.slot[i]={t,l:l+1};log(`${i+1}번 길목에 ${TRAP[t].n} ${l+1}레벨`);return{ok:`${j(TRAP[t].n,'을/를')} 설치했습니다.`}}
+const wkCost=()=>12+wkAll()*2;
+function hire(){if(wkAll()>=wkMax())return E('숙소가 가득 찼습니다. 일꾼 숙소를 올려 주세요.');if(!pay(wkCost()))return E('마정석이 부족합니다.');S.wk++;if(S.auto.job&&S.sec.lv>1)assign();else for(const k of['mine','farm','well'])if(S.job[k]<jobMax(k)){S.job[k]++;break}return{ok:'일꾼 라미아를 고용했습니다.'}}
+function setJob(k,d){if(d>0&&idle()<1)return E('쉬는 일꾼이 없습니다.');if(d>0&&S.job[k]>=jobMax(k))return E('자리가 가득 찼습니다. 시설을 올려 주세요.');if(S.job[k]+d<0)return{};S.job[k]+=d;S.auto.job=0;return{}}
+function assign(){const J=S.job={mine:0,well:0,farm:0};let n=S.wk;const put=k=>{if(n>0&&J[k]<jobMax(k)){J[k]++;n--;return 1}return 0};
+ const want=S.auto.pol==='food'?10:S.food<30?6:1;while(income().net<want&&put('farm'));
+ const o={bal:['mine','mine','well'],gem:['mine','mine','mine','mine','well'],mana:['well','well','mine'],food:['mine','well','mine']}[S.auto.pol];let i=0,f=0;while(n>0&&f<8){if(put(o[i++%o.length]))f=0;else f++}while(n>0&&put('farm'));}
+function autoBuild(){const f=income();let q=[];if(f.net<2&&S.job.farm>=jobMax('farm'))q.push('farm');if(wkAll()>=wkMax())q.push('dorm');if(armyN()>=armyMax()-1)q.push('nest');q.push(...['mine','well','smelt','haul','store','dorm','nest','farm','train'].sort((a,b)=>S.rm[a]-S.rm[b]));
+ const k=q.find(k=>S.rm[k]<MAXL);if(!k)return;const[g,m]=roomCost(k);if(S.gem>=g+15&&S.mana>=m+8)build(k,1);if(wkAll()<wkMax()&&S.gem>wkCost()+25)hire()}
+// 전문가: 일꾼 한 명이 전직합니다
+const specMax={smith:()=>S.rm.smelt,envoy:()=>3};
+function special(k){if(S.wk<4)return E('일꾼이 너무 적습니다.');if(S.spec.filter(s=>s.k===k).length>=specMax[k]())return E(k==='smith'?'제련소 레벨만큼만 둘 수 있습니다.':'사절은 3명까지입니다.');if(!pay(30,15))return E('마정석 30, 마력 15가 필요합니다.');loseW();const m=mkMan('spear',50);S.spec.push({id:m.id,n:m.n,k,loy:m.loy,p:m.p,at:null});if(S.auto.job&&S.sec.lv>1)assign();log(`${j(m.n,'이/가')} ${j(k==='smith'?'대장장이':'사절','이/가')} 되었습니다.`,'g');return{ok:`${j(m.n,'이/가')} 전직했습니다.`}}
+const gear=k=>S.gear[k]||{w:0,a:0},gearMax=()=>Math.min(5,S.rm.smelt);
+const gearCost=l=>25*(l+1);
+function forge(k,t){if(S.forge>=smiths())return E(smiths()?'오늘은 대장장이가 모두 일했습니다.':'대장장이가 필요합니다. 던전 탭에서 일꾼을 전직시켜 주세요.');const g=S.gear[k]||(S.gear[k]={w:0,a:0});if(g[t]>=gearMax())return E('제련소 레벨이 더 필요합니다.');if(!pay(gearCost(g[t])))return E('마정석이 부족합니다.');g[t]++;S.forge++;log(`${UNIT[k].n} ${t==='w'?'무기':'갑옷'} +${g[t]}`);return{ok:`모든 ${UNIT[k].n}의 ${j(t==='w'?'무기':'갑옷','이/가')} +${g[t]} 되었습니다.`}}
+const dispatch=(id,f)=>{const s=S.spec.find(s=>s.id===id);if(s)s.at=s.at===f?null:f;return{}};
+const avail=()=>Object.keys(UNIT).filter(k=>UNIT[k].c&&(!UNIT[k].race||S.race[UNIT[k].race]));
+const unitLim=k=>UNIT[k].lim?Math.floor(S.rm.nest/2):99;
+function summon(k,n=1){const u=UNIT[k];if(u.need>S.rm.nest)return E(`산란장 ${u.need}레벨이 필요합니다.`);if(cnt(k)>=unitLim(k))return E(`${u.n}는 산란장 2레벨마다 1명까지입니다.`);let c=0,l;while(c<n&&armyN()<armyMax()&&cnt(k)<unitLim(k)&&pay(...u.c)){l=mkMan(k);S.men.push(l);c++}check();return c?{ok:c>1?`${u.n} ${c}명이 태어났습니다.`:`${u.n} ${j(l.n,'이/가')} 태어났습니다.`}:E(armyN()>=armyMax()?'병력이 가득 찼습니다. 산란장을 올려 주세요.':'자원이 부족합니다.')}
+const dismiss=id=>{const i=S.men.findIndex(m=>m.id===id);if(i<0)return E('없는 병사입니다.');const m=S.men.splice(i,1)[0];return{ok:`${j(m.n,'을/를')} 떠나보냈습니다.`}};
+
+// ---------- 병사: 대화와 승급 ----------
+const man=id=>S.men.find(m=>m.id===id);
+const title=m=>m.t>1?TIER[m.t].n:(m.t?'정예 ':'')+UNIT[m.k].n;
+function promo(m){const t=m.t===0?1:m.t===1?0:m.t+1,T=TIER[t];if(m.t===1)return{t:2,n:'영웅',ok:0,why:['전투에서 살아남으면 각성할 수 있습니다. 충성도가 높을수록 확률이 오릅니다.']};if(!T||m.t===4)return null;if(t>1&&!LAMIA.includes(m.k))return null;
+ const w=[];if(T.need.xp)w.push([`훈련 경험 ${Math.floor(m.xp)}/${T.need.xp}`,m.xp>=T.need.xp]);if(T.need.lv)w.push([`레벨 ${m.lv}/${T.need.lv}`,m.lv>=T.need.lv]);w.push([`충성도 ${Math.round(m.loy)}/${T.need.loy}`,m.loy>=T.need.loy]);w.push([`마정석 ${T.c}`,S.gem>=T.c]);if(t===4)w.push(['대장군은 한 명만',!S.men.some(x=>x.t===4)]);return{t,n:T.n,ok:w.every(x=>x[1]),why:w}}
+const ready=m=>{const p=promo(m);return!!(p&&p.ok)};
+function promote(id){const m=man(id),p=promo(m);if(!p||!p.ok)return E('아직 조건이 모자랍니다.');S.gem-=TIER[p.t].c;m.t=p.t;m.loy=cl(m.loy+5,0,100);log(`${j(m.n,'이/가')} ${j(title(m),'으로/로')} 승급했습니다.`,'g');check();return{ok:`${m.n}, ${j(p.n,'으로/로')} 승급!`,up:m}}
+// 대화: 성격에 맞는 말이 크게 통합니다
+function talk(id,how){const m=man(id)||S.spec.find(s=>s.id===id),p=PER[m.p];if(S.talked)return E('오늘은 이미 이야기를 나눴습니다.');S.talked=1;const v=how===p.like?12:how===p.no?1:6;const b=m.loy;loyAdd(m,v);if(how==='advise'&&m.xp!==undefined)m.xp+=6;return{v:Math.round(m.loy-b),fit:how===p.like?2:how===p.no?0:1}}
+function feast(){const e=need(1);if(e)return e;if(S.food<30||S.gem<20)return E('식량 30과 마정석 20이 필요합니다.');S.ap--;S.food-=30;S.gem-=20;loyAll(6);bondAdd(1);log('병영에서 연회를 열었습니다.','g');return{ok:'병영이 웃음소리로 가득합니다. 모두의 충성도 +6'}}
+
+// ---------- 전투 ----------
+const mk=(k,s={},m=1)=>{const u={...UNIT[k],k,...s};u.hp=u.max=Math.round(u.hp*m);return u};
+const lordU=()=>{const l=S.lord.lv;return{k:'lord',n:'카엔',lord:1,sp:'',atk:(12+2*l)*(sk('ruin',1)?1.25:1),hit:4+(sk('ruin',3)?2:0),hp:150+30*l,w:2.5}};
+function manU(m,mul=1){const u=UNIT[m.k],T=TIER[m.t],g=gear(m.k),x=m.t>1?1+.1*(m.lv-1):1;return mk(m.k,{id:m.id,n:m.n,t:m.t,atk:u.atk*T.a*x*(1+.1*g.w)*(1+(m.loy-50)*.002)*(m.tr==='brave'?1.4:1),hp:u.hp*T.h*x*(1+.1*g.a)*(m.tr==='iron'?1.5:1),hit:u.hit+(T.hit||0),lead:(T.lead||0)+(m.tr==='lead'?.08:0),w:u.w*(m.t>1?1.3:1)},mul)}
+function sideFoe(id,n,boss,m=1){const f=FD[id],a=[];for(let i=0;i<n;i++)a.push(mk(f.u,{},m));if(boss)a.push(mk(f.u,{n:f.l,boss:id,atk:f.lord[0],hit:f.lord[1],hp:f.lord[2],w:1.5},m));return a}
+const fit=()=>S.men.filter(m=>!m.hurt);
+const B0=(me,en,o)=>{if(sk('dom',4)){const n=Math.floor(en.filter(u=>!u.boss).length*.12);for(let i=0;i<n;i++)en.splice(en.findIndex(u=>!u.boss),1)}return{me,en,tm:'rush',te:'hold',am:1,ae:1,rd:0,lord:0,skill:0,end:0,...o}};
+const live=a=>a.filter(u=>u.hp>0);
+const skillN=()=>sk('ruin',2)?2:1;
+// 카엔이 나서면 곧바로 한 번 공격합니다
+function addLord(b){if(b.lord)return[];b.lord=1;b.skill=skillN();const u=mk('spear',lordU());b.me.unshift(u);const h=[];if(sk('ruin',4))h.push(...quake(b,u,16+4*S.lord.lv));if(b.rd>0&&!b.end){strike([u],live(b.en),1.3,h,'me');apply(b)}chk(b);return h}
+function strike(A,D,mul,out,side,gl){for(const u of A){const m=u.atk*mul*(gl&&u.sp==='guard'?1.5:1);for(let i=0;i<u.hit;i++){const T=D.filter(x=>x.hp-(x.in||0)>0);if(!T.length)return;const wt=x=>u.sp==='back'?1/(x.w+.2):x.w;let s=T.reduce((a,x)=>a+wt(x),0)*R(),t=T[0];for(const x of T){s-=wt(x);if(s<=0){t=x;break}}const d=Math.max(1,Math.round(m*(.8+R()*.4)));t.in=(t.in||0)+d;if(u.sp==='poison')t.poi=Math.min(8,(t.poi||0)+2);out.push({s:side,u,t,d})}}}
+const apply=b=>{for(const u of[...b.me,...b.en])if(u.in){u.hp=Math.max(0,u.hp-u.in);u.in=0}};
+function step(b){const M=live(b.me),N=live(b.en),h=[],up=TAC[b.tm].b===b.te?1.25:TAC[b.te].b===b.tm?.85:1,un=TAC[b.te].b===b.tm?1.25:TAC[b.tm].b===b.te?.85:1;
+ const L=M.some(u=>u.lord),lead=M.reduce((a,u)=>a+(u.lead||0),0);
+ strike(M,N,b.am*up*(1+Math.min(.5,lead))*(L&&sk('reign',1)?1.15:1),h,'me',L);strike(N,M,b.ae*un,h,'en');apply(b);
+ for(const u of N)if(u.poi&&u.hp>0)u.hp=Math.max(0,u.hp-u.poi);
+ for(const u of M)if(u.sp==='heal'&&u.hp>0){const t=live(b.me).filter(x=>x.hp<x.max).sort((x,y)=>x.hp/x.max-y.hp/y.max)[0];if(t){const v=Math.round(9*(u.t?TIER[u.t].a:1));t.hp=Math.min(t.max,t.hp+v);h.push({s:'me',u,t,d:v,heal:1})}}
+ b.rd++;chk(b);return h}
+const quake=(b,l,d)=>{const h=[];for(const u of live(b.en)){u.hp=Math.max(0,u.hp-d);h.push({s:'me',u:l,t:u,d,sk:1})}chk(b);return h};
+function skill(b){const l=b.me.find(u=>u.lord);if(!b.lord||!b.skill||!l||l.hp<=0)return[];b.skill--;return quake(b,l,10+3*S.lord.lv)}
+const chk=b=>{if(b.end)return;if(!live(b.en).length)b.end=1;else if(!live(b.me).length)b.end=-1;else if(b.rd>=45)b.end=b.def?1:-1};
+// 병사가 쓰러질 위기인가 (자동 참전)
+const danger=b=>live(b.me).some(u=>!u.lord&&u.hp<u.max*.45);
+const rescue=b=>{b.resc=live(b.me).filter(u=>!u.lord&&u.hp<u.max*.45).map(u=>u.id);return addLord(b)};
+function run(b,L){if(L)addLord(b);while(!b.end){if(L&&b.skill&&b.rd)skill(b);if(!b.end)step(b)}return b}
+const canLord=()=>S.lord.fat<=45&&!S.lord.out;
+const lordWait=()=>S.lord.out&&S.lord.fat<=56?1:Math.max(1,Math.ceil((S.lord.fat-45)/rest()));
+const rest=()=>11+S.bond.st;
+// 여러 번 미리 싸워 본 승률과 평균 전사자
+function odds(mkB,L,n=40){let w=0,d=0,k=0;for(let i=0;i<n;i++){const b=run(mkB(),L);if(b.end>0)w++;k+=b.en.filter(u=>u.hp<=0).length/Math.max(1,b.en.length);d+=b.me.filter(u=>!u.lord&&u.hp<=0&&(u.t||0)<2).length*(b.end>0?.6:b.def?.7:.9)}return{p:Math.round(w/n*100),d:Math.round(d/n),k:k/n*100}}
+const known=f=>S.sec.lv>=3||f.spy>=S.day;
+const guess=t=>R()<.7?t:pick(Object.keys(TAC));
+function warB(id,ids,tac){const f=foe(id);return B0(S.men.filter(m=>!m.hurt&&ids.includes(m.id)).map(m=>manU(m)),sideFoe(id,Math.floor(f.num),1,1.25),{tm:tac,te:guess(FD[id].tac),id,kind:'war'})}
+function raidB(tac){const r=S.raid;if(!r)return null;let en=[],te='rush';if(r.id==='hum')for(let i=0;i<r.num;i++)en.push(mk('human',{},1+S.day*.008));else if(r.id==='all'){for(const f of r.ids.map(foe))if(f.st==='free'){en.push(...sideFoe(f.id,Math.floor(f.num*.6),1));te=FD[f.id].tac}}else{en=sideFoe(r.id,r.num,r.boss);te=guess(FD[r.id].tac)}
+ let am=1,ae=1;for(const s of S.slot)if(s){if(s.t==='post')am+=.08*s.l;if(s.t==='fog')ae-=.07*s.l;if(s.t==='spike')for(let i=0;i<2+s.l;i++){const u=pick(en);if(u)u.hp=Math.max(1,u.hp-9-3*s.l)}}
+ return B0(fit().map(m=>manU(m,1.15)),en,{tm:tac||'hold',te,am,ae:Math.max(.4,ae),def:1,kind:'raid',id:r.id})}
+const raidTac=r=>r.id==='hum'?'rush':r.id==='all'?FD[(r.ids.map(foe).filter(f=>f.st==='free').pop()||{id:'har'}).id].tac:FD[r.id].tac;
+const raidName=r=>r.id==='hum'?'모험가 무리':r.id==='all'?'반란 연합':FD[r.id].n;
+const useLord=()=>{S.lord.fat+=55;S.lord.out=1};
+// 전투 뒤 정리: 전사, 회복, 영웅 각성, 충성도
+function settle(b){const r={win:b.end>0,dead:[],back:0,hero:null,hurt:[],saved:0},win=r.win,L=b.lord;
+ const heal=b.me.filter(u=>u.sp==='heal'&&u.hp>0).length;let surv=(win?.4:b.def?.3:.1)+Math.min(.3,heal*.08);if(L&&sk('reign',4))surv=1-(1-surv)/2;
+ const mine=b.me.filter(u=>!u.lord),n0=mine.length;
+ for(const u of mine){const m=man(u.id);if(!m)continue;m.war++;
+  if(u.hp<=0){if(m.t>1){m.hurt=4;r.hurt.push(m.n);continue}if(R()<surv){r.back++;continue}r.dead.push(m.n+' ('+title(m)+')');S.grave.unshift({n:m.n,k:title(m),d:S.day});S.men.splice(S.men.indexOf(m),1);continue}
+  if(b.flee&&m.t<2&&R()<.12){r.dead.push(m.n+' ('+title(m)+')');S.grave.unshift({n:m.n,k:title(m),d:S.day});S.men.splice(S.men.indexOf(m),1);continue}
+  if(b.resc&&b.resc.includes(m.id)){loyAdd(m,10);r.saved++}m.xp+=win?10:5;loyAdd(m,(win?2:0)+(L?3:0));if(m.t>1&&m.lv<10)m.lv=Math.min(10,m.lv+(win?2:1))}
+ S.grave.length=Math.min(S.grave.length,60);
+ if(n0>4&&r.dead.length/n0>.3){loyAll(-5);r.grief=1}
+ const k=b.en.filter(u=>u.hp<=0).length;S.st.kill+=k;
+ if(L){useLord();lordXp(10+k*2);bondAdd(3);if(b.me.find(u=>u.lord).hp<=0){S.lord.fat=100;r.lordDown=1;bondAdd(5)}}
+ if(win){S.st.win++;const H=S.men.filter(m=>m.t>1).length;
+  const c=mine.map(u=>u.hp>0&&man(u.id)).filter(m=>m&&m.t<2&&LAMIA.includes(m.k));if(c.length&&H<6){const m=c.sort((x,y)=>(y.t*40+y.loy+R()*40)-(x.t*40+x.loy+R()*40))[0],p=(H?.08:.3)+(m.t?.18:0)+m.loy*.0015+(k>14?.08:0);if(R()<p){m.t=2;m.lv=1;m.tr=pick(Object.keys(TR));m.loy=cl(m.loy+10,0,100);r.hero=m;log(`${j(m.n,'이/가')} 격전 끝에 영웅으로 각성했습니다. (${TR[m.tr].n})`,'g')}}
+ }else S.st.lose++;secXp(win?10:5);return r}
+function attack(id,ids,tac,just){const f=foe(id),e=need(2);if(e)return e;if(f.st!=='free')return E('공격할 수 없는 상대입니다.');
+ S.ap-=2;if(f.pact>=S.day||f.trade){f.pact=0;f.trade=0;add('fame',-12);for(const o of free())o.rel=cl(o.rel-(o===f?40:15),-100,100);log(`${j(FD[id].n,'과/와')} 맺은 약속을 깼습니다. 다른 던전들의 신뢰가 떨어졌습니다.`,'r')}
+ f.trib=0;return{b:warB(id,ids,tac)}}
+function afterWar(b){const f=foe(b.id),r=settle(b);f.num=Math.max(3,live(b.en).filter(u=>!u.boss).length);f.rel=cl(f.rel-25,-100,100);
+ if(r.win){add('fame',8);for(const o of free())o.fear=cl(o.fear+8,0,50);f.fear=50;S.pend=f.id;bondAdd(2);log(`${FD[f.id].n} 원정에서 승리했습니다.`,'g')}else{f.fear=Math.max(0,f.fear-10);log(`${FD[f.id].n} 원정에서 물러났습니다.`,'r')}return r}
+const SPOIL={
+ absorb:{n:'흡수',d:f=>`핵을 흑린궁에 잇습니다. ${UNIT[FD[f.id].u].n} 소환, 매일 마정석 12, 병력 한도 +4${f.id==='kob'?', 일꾼 자리 +4':f.id==='dwa'?', 채굴 +25%':''}`},
+ vassal:{n:'봉신으로 삼기',d:f=>`매일 조공을 받고, 상대 세력의 40%가 우리 세력에 더해집니다`},
+ crush:{n:'핵 파괴',d:f=>`마정석 ${120+Math.round(f.num)*2}, 위명 +12. 남은 던전들이 크게 두려워합니다`},
+ ransom:{n:'배상금',d:f=>`마정석 80과 12일 불가침. 상대는 살아남습니다`}};
+function spoil(id,k){const f=foe(id);S.pend=null;const n=FD[id].n;f.trade=f.trib=f.pact=0;
+ if(k==='absorb'){f.st='absorb';S.race[id]=1;log(`${j(n,'을/를')} 흡수했습니다.`,'g')}
+ if(k==='vassal'){f.st='vassal';f.num=Math.max(f.num,8);f.rel=10;log(`${j(n,'이/가')} 흑린궁의 봉신이 되었습니다.`,'g')}
+ if(k==='crush'){S.gem+=120+Math.round(f.num)*2;f.st='gone';add('fame',12);for(const o of free()){o.fear=cl(o.fear+18,0,60);o.rel-=8}log(`${n}의 핵을 부쉈습니다.`,'g')}
+ if(k==='ransom'){S.gem+=80;f.pact=S.day+12;log(`${n}에서 배상금을 받았습니다.`)}
+ if(S.raid&&S.raid.id===id)S.raid=null;S.ev=S.ev.filter(e=>e.a!==id||e.t==='bond'||e.t==='sec');for(const s of S.spec)if(s.at===id)s.at=null;check()}
+function afterRaid(b){const r=settle(b),R0=S.raid;S.raid=null;const f=foe(R0.id);r.name=raidName(R0);
+ if(f)f.num=Math.max(3,f.num-b.en.filter(u=>u.hp<=0&&!u.boss).length);
+ if(r.win){const g=R0.id==='hum'?20+R0.num*4:15+b.en.length*2;r.loot=g;S.gem=Math.max(S.gem,Math.min(S.gem+g,cap()+g));add('fame',5);if(f)f.fear=cl(f.fear+15,0,60);log(`${r.name}의 침입을 막았습니다. 마정석 +${g}`,'g')}
+ else{const g=Math.round(S.gem*.3),d=R0.id==='all'?35:25;S.gem-=g;S.core-=d;r.loot=-g;r.core=d;add('fame',-4);loyAll(-2);log(`${r.name}에게 뚫렸습니다. 핵 -${d}, 마정석 -${g}`,'r');if(S.core<=0)r.over=1}
+ if(R0.id==='all'){if(r.win){for(const i of R0.ids){const o=foe(i);if(o.st==='free')o.st='vassal'}S.won=1;log('반란 연합이 무너졌습니다. 잿빛 회랑의 모든 던전이 고개를 숙였습니다.','g')}else if(!r.over)S.raid={...R0,day:S.day+4}}
+ return r}
+
+// ---------- 미르네의 방어 계획 ----------
+// 준비를 가상으로 해 보고, 전투를 미리 돌려 가장 효과가 큰 것부터 고릅니다.
+const PREP={};
+function doStep(s){if(s.t==='trap')return trap(s.i,s.k);if(s.t==='sum')return summon(s.k,s.n);return{}}
+const stepName=s=>s.t==='trap'?`${s.i+1}번 길목에 ${TRAP[s.k].n}`:`${UNIT[s.k].n} ${s.n}명 소환`;
+function plans(){if(!S.raid)return null;const key=[S.day,S.gem,S.mana,S.ap,S.men.length,S.sec.lv,S.lord.fat,JSON.stringify(S.slot),S.raid.id,S.raid.day].join();if(PREP.k===key)return PREP.v;
+ const real=S,tac=S.sec.lv>=3?counter(raidTac(S.raid)):S.raid.id==='hum'?'hold':'hold',o=(L,n=26)=>odds(()=>raidB(tac),L,n),clone=()=>{S=JSON.parse(JSON.stringify(real))};
+ const v={tac,base:o(0,40),lord:canLord()?o(1,40):null,list:[]};
+ if(real.sec.lv>1&&fit().length+1){clone();const steps=[];const val=q=>q.p*2-q.d+q.k*.8;let cur=val(v.base),save=null;const g0=S.gem,m0=S.mana,a0=S.ap;
+  const snap=q=>({steps:steps.slice(),tac,L:0,o:q,g:g0-S.gem,m:m0-S.mana,ap:a0-S.ap});if(v.base.p>=75)save=snap(v.base);
+  for(let it=0;it<4;it++){const c=[],room=armyMax()-armyN();const i=S.slot.indexOf(null),lo=i>=0?i:S.slot.findIndex(s=>s.l<5);
+   if(S.ap>0&&lo>=0)for(const k of i>=0?Object.keys(TRAP):[S.slot[lo].t]){const co=trapCost(i>=0?0:S.slot[lo].l);if(S.gem>=co[0]&&S.mana>=co[1])c.push({t:'trap',i:lo,k})}
+   if(room>0)for(const k of avail()){const u=UNIT[k];if(u.need>S.rm.nest)continue;const n=Math.min(room,3,Math.floor(S.gem/u.c[0]),Math.floor(S.mana/u.c[1]));if(n>0&&(!u.lim))c.push({t:'sum',k,n})}
+   if(!c.length)break;let best=null;const at=JSON.stringify(S);for(const s of c.slice(0,9)){doStep(s);const q=o(0,18),sc=val(q);if(!best||sc>best.sc)best={s,sc,q};S=JSON.parse(at)}
+   if(best.sc<=cur+2)break;doStep(best.s);steps.push(best.s);cur=best.sc;const q=o(0,40);if(!save&&q.p>=75)save=snap(q);v.full=snap(q)}
+  S=real;if(v.full)v.list.push({n:'안전하게',d:'가진 것을 아끼지 않습니다',...v.full});if(real.sec.lv>=3){if(save&&(!v.full||save.steps.length<v.full.steps.length))v.list.push({n:'아껴서',d:'꼭 필요한 만큼만 준비합니다',...save});if(v.lord)v.list.push({n:'주인님이 직접',d:'',steps:[],tac,L:1,o:v.lord,g:0,m:0,ap:0})}else v.list.length=Math.min(1,v.list.length);
+  if(real.sec.lv>=4&&real.raid.id!=='hum'&&real.raid.id!=='all'){const f=foe(real.raid.id);v.peace=[['pact',chance(f,'pact')],['split',chance(f,'split')]].filter(x=>x[1]>0&&DIP[x[0]].ok(f))}}
+ S=real;PREP.k=key;PREP.v=v;return v}
+function usePlan(i){const p=plans().list[i];for(const s of p.steps){const r=doStep(s);if(r.err)return r}if(S.raid){S.raid.tac=p.tac;S.raid.L=p.L}return{ok:p.steps.length?'미르네가 준비를 마쳤습니다.':'작전을 정했습니다.'}}
+// 원정 계획: 가장 승률 높은 작전
+function warPlan(id,ids){const t=known(foe(id))?counter(FD[id].tac):'rush';return{t,o:odds(()=>warB(id,ids,t),0,40),l:canLord()?odds(()=>warB(id,ids,t),1,40):null}}
+
+// ---------- 외교 ----------
+const sb=()=>(S.sec.lv>=4?20:S.sec.lv>=3?10:0)+(sk('dom',2)?12:0)+envoys().filter(s=>!s.at).length*4;
+const DIP={
+ gift:{n:'선물',c:30,d:'관계 +12',ok:f=>1,p:f=>[100]},
+ spy:{n:'첩보',c:12,d:'10일 동안 병력과 작전을 봅니다',ok:f=>f.spy<S.day,p:f=>[100]},
+ trade:{n:'교역',c:10,d:'매일 마정석 +7, 관계가 조금씩 오름',ok:f=>!f.trade,p:f=>[45+f.rel*1.5+(f.id==='dwa'?25:0)+(f.id==='har'&&myRank()>3?-35:0)+sb(),f.id==='dwa'?'장사를 좋아함 +25':f.id==='har'&&myRank()>3?'우리를 얕봄 -35':'']},
+ pact:{n:'불가침',c:0,d:'12일 동안 서로 공격하지 않음',ok:f=>f.pact<S.day,p:f=>[25+f.rel+fearOf(f)*.7+(f.id==='orc'?-20:0)+sb(),f.id==='orc'?'싸움을 좋아함 -20':'']},
+ trib:{n:'조공 요구',c:0,d:'매일 마정석 +8. 거절당하면 관계 -15',ok:f=>!f.trib,p:f=>[fearOf(f)*1.4-40+sb()+(f.id==='har'?-10:0)+(f.id==='kob'?10:0),'두려움이 중요']},
+ vassal:{n:'봉신 권유',c:40,d:'싸우지 않고 거느립니다. 거절당하면 관계 -10',ok:f=>1,p:f=>[fearOf(f)*1.1+f.rel*.6-60+sb()+(f.id==='har'?-15:0),'두려움과 관계가 모두 필요']},
+ split:{n:'이간질',c:25,d:'다른 던전과 싸우게 만듭니다',ok:f=>free().length>1,p:f=>[45+sb()+S.sec.lv*5+Math.min(20,cnt('shadow')*5),'미르네와 그림자 라미아']},
+ name:{n:'이름으로 부르기',c:0,d:'도발합니다. 관계 -20, 위명 +5. 화가 나면 쳐들어옵니다',ok:f=>fm(f)>might()&&!S.raid&&f.pact<S.day,p:f=>[100]}};
+const SURE=['gift','spy','name'];
+const chance=(f,k)=>SURE.includes(k)?100:Math.round(cl(DIP[k].p(f)[0],0,95));
+function dip(id,k){const f=foe(id),D=DIP[k],n=FD[id].n,e=need(1);if(e)return e;if(f.st!=='free'||!D.ok(f))return E('지금은 할 수 없습니다.');const p=chance(f,k);if(!p)return E('받아들일 가능성이 없습니다.');if(!pay(D.c))return E('마정석이 부족합니다.');S.ap--;secXp(3);
+ const ok=R()*100<p,rel=v=>f.rel=cl(f.rel+v,-100,100);let m;
+ if(k==='gift'){rel(12);m=`${j(n,'이/가')} 선물을 받았습니다. 관계 +12`}
+ else if(k==='spy'){f.spy=S.day+10;m=`${n}: 병력 ${Math.floor(f.num)}, 자주 쓰는 작전 ${TAC[FD[id].tac].n}`}
+ else if(k==='name'){rel(-20);add('fame',5);loyAll(1);if(R()<.35+FD[id].ag*.35){S.raid=mkRaid(f);m=`“${FD[id].l}.” 이름을 불린 ${j(FD[id].l,'이/가')} 격노했습니다. 2일 뒤 밤에 쳐들어옵니다.`}else m=`“${FD[id].l}.” 상대의 얼굴이 굳었지만 아무 일도 일어나지 않았습니다.`}
+ else if(!ok){if(k==='trib')rel(-15);else if(k==='vassal'||k==='split')rel(-10);else rel(-3);m=k==='split'?`이간질이 들통났습니다. ${n} 관계 -10`:`${j(n,'이/가')} ${j(D.n,'을/를')} 거절했습니다.`}
+ else if(k==='trade'){f.trade=1;rel(5);m=`${j(n,'과/와')} 교역을 시작했습니다.`}
+ else if(k==='pact'){f.pact=S.day+12;rel(5);m=`${j(n,'과/와')} 12일 불가침을 맺었습니다.`}
+ else if(k==='trib'){f.trib=1;rel(-5);m=`${j(n,'이/가')} 조공을 바치기로 했습니다.`}
+ else if(k==='vassal'){mkVassal(f);m=`${j(n,'이/가')} 흑린궁의 봉신이 되었습니다!`}
+ else if(k==='split'){const o=pick(free().filter(x=>x!==f));clash(f,o);m=`${j(n,'과/와')} ${j(FD[o.id].n,'이/가')} 맞붙었습니다.`;if(S.raid&&S.raid.id===id){S.raid=null;m+=' 침입할 겨를이 없어졌습니다.'}}
+ log(m,ok?'g':'r');if(S.raid&&f.id===S.raid.id&&(f.pact>=S.day||f.st!=='free')){S.raid=null;m+=' 예정된 침입도 취소되었습니다.'}check();return ok?{ok:m}:{no:m}}
+const mkVassal=f=>{f.st='vassal';f.trade=f.trib=0;add('fame',10);for(const s of S.spec)if(s.at===f.id)s.at=null};
+function clash(a,b){const w=R()*(a.num+b.num)<a.num?a:b,l=w===a?b:a;l.num=Math.max(4,l.num*.75);w.num=Math.max(4,w.num*.9);log(`${j(FD[w.id].n,'이/가')} ${j(FD[l.id].n,'과/와')} 싸워 이겼습니다.`)}
+const mkRaid=f=>({id:f.id,day:S.day+2,num:Math.max(3,Math.round(Math.min(f.num*(.4+R()*.25),5+S.day*.85))),boss:R()<.25&&S.day>15});
+
+// ---------- 사건 ----------
+const loseW=()=>{S.wk--;for(const k of['mine','well','farm'])if(idle()<0&&S.job[k]>0)S.job[k]--};
+function explore(){const e=need(1);if(e)return e;S.ap--;secXp(2);S.ev.unshift({t:pick(['vein','vein','camp','ruin','egg','beast','shop'])});return{}}
+const event=()=>S.ev[0]?Tales.EV[S.ev[0].t](S.ev[0].a):null;
+function choose(i){const e=S.ev.shift(),o=Tales.EV[e.t](e.a).o[i],m=o[2]();if(e.t!=='bond')log(m);check();return m}
+const loyal=()=>free().filter(f=>f.id!=='har'&&(fearOf(f)>=75||f.rel>=45));
+
+// ---------- 하루 넘기기 ----------
+const raidDue=()=>S.raid&&S.raid.day<=S.day;
+function check(){const r=myRank();if(!S.ph){if(r===1&&S.day>=10){S.ph=1;S.best=1;S.ev.push({t:'hege'})}else if(r<S.best&&r>1){S.best=r;S.ev.push({t:'rank',a:r})}}
+ // 추월한 순간: 호칭이 바뀌거나 무례를 저지릅니다
+ for(const f of free())if(!f.over&&might()>fm(f)*1.05&&S.day>3){f.over=1;S.ev.push({t:f.id==='orc'||f.id==='har'||f.id==='und'?'rude':'bow',a:f.id})}
+ if(S.ph&&!S.won&&!free().length&&!S.ev.some(e=>e.t==='hege')){S.won=1;if(S.raid&&S.raid.id==='all')S.raid=null}
+ if(S.raid&&S.raid.id==='all'&&!S.raid.ids.some(i=>foe(i).st==='free'))S.raid=null}
+function next(){
+ for(const f of free()){f.num+=FD[f.id].g*(.6+R()*.8);f.fear=Math.max(0,f.fear-1);if(f.trade&&f.rel<50)f.rel+=.7;if(f.trade&&f.rel<-20){f.trade=0;log(`${j(FD[f.id].n,'이/가')} 교역을 끊었습니다.`,'r')}if(f.trib&&fearOf(f)<35){f.trib=0;log(`${j(FD[f.id].n,'이/가')} 조공을 거부합니다.`,'r')}}
+ for(const s of S.spec){if(s.at){const f=foe(s.at);if(f.st==='free')f.rel=cl(f.rel+1.2,-100,80);else s.at=null}}
+ for(const f of S.foe)if(f.st==='vassal'&&f.num<20)f.num+=.12;
+ const L=free();if(L.length>1&&R()<.2){const a=pick(L);clash(a,pick(L.filter(x=>x!==a)))}
+ S.day++;S.ap=3;S.talked=0;S.bond.talk=0;S.forge=0;S.lord.fat=Math.max(0,S.lord.fat-rest());S.lord.out=0;S.core=Math.min(100,S.core+4);
+ for(const m of S.men){if(m.hurt)m.hurt--;m.xp+=.6+S.rm.train*.7;if(m.t>1&&m.lv<10&&R()<.05*S.rm.train)m.lv++}
+ if(S.sec.lv>1&&S.auto.job)assign();
+ const i=income();for(const k of['gem','mana'])add(k,i[k]);S.food+=i.net;
+ if(S.food<0){S.food=0;loyAll(-6);log('식량이 떨어져 모두가 굶주렸습니다. 충성도가 떨어집니다.','r')}else S.food=Math.min(S.food,cap());
+ for(const m of S.men.slice())if(m.loy<12&&m.t<2&&R()<.35){S.men.splice(S.men.indexOf(m),1);log(`${title(m)} ${j(m.n,'이/가')} 밤사이 흑린궁을 떠났습니다.`,'r')}
+ if(S.sec.lv>1&&S.auto.build)autoBuild();secXp(2);bondAdd(.35);
+ if(!S.raid&&S.day>=4&&!S.ph){let c=[];for(const f of free())if(f.pact<S.day||(f.id==='und'&&R()<.04)){const t=cl(fm(f)/might(),.3,1.6),p=.045*FD[f.id].ag*t*(1-f.rel/60)*(f.trade||f.trib?.4:1);if(R()<p)c.push(f)}
+  if(c.length){const f=pick(c);if(f.pact>=S.day){f.pact=0;log(`${j(FD[f.id].n,'이/가')} 불가침을 깼습니다!`,'r')}S.raid=mkRaid(f)}
+  else if(S.day===4||R()<.09)S.raid={id:'hum',day:S.day+(S.day===4?1:2),num:Math.round(3+S.day*.28)};
+  if(S.raid)log(`${S.raid.day-S.day}일 뒤 밤, ${j(raidName(S.raid),'이/가')} 쳐들어올 조짐입니다.`,'r')}
+ if(!S.ev.length&&S.day>2){if(S.day>9&&!S.flag.lure&&foe('har').st==='free'&&R()<.12){S.flag.lure=1;S.ev.push({t:'lure',a:'har'})}
+  else if(R()<.3){const L=free(),o=L.filter(f=>!f.trib&&f.id!=='har'&&fearOf(f)>=60),d=L.filter(f=>fm(f)>might()*1.3&&f.rel<20&&f.pact<S.day),t=L.filter(f=>!f.trade&&f.rel>=12);
+  if(o.length)S.ev.push({t:'offer',a:pick(o).id});else if(t.length&&R()<.5)S.ev.push({t:'deal',a:pick(t).id});else if(d.length)S.ev.push({t:'demand',a:pick(d).id})}}
+ check();return i}
+// 비서의 추천
+function advise(){const a=[],i=income(),P=(t,w,tab)=>a.push({t,w,tab});
+ const up=S.men.filter(ready);if(up.length)P(`${j(up[0].n,'이/가')} 승급할 때가 됐어요`,`${title(up[0])} → ${promo(up[0]).n}${up.length>1?`, 그 밖에 ${up.length-1}명`:''}`,'army');
+ if(S.lord.pt)P('새 권능을 고르세요',`권능 점수 ${S.lord.pt}점이 남아 있습니다`,'army');
+ if(i.net<0)P('버섯밭에 일꾼이 더 필요해요',`식량이 하루 ${-i.net}씩 줄고 있습니다`,'home');
+ if(idle()>0)P('쉬는 일꾼을 배치하세요',`${idle()}명이 놀고 있습니다`,'home');
+ if(wkAll()<wkMax()&&S.gem>=wkCost())P('일꾼을 고용하세요',`마정석 ${wkCost()}, 며칠이면 본전을 뽑습니다`,'home');
+ if(armyN()<armyMax()&&S.gem>=20&&S.mana>=8&&i.net>0)P('병력을 소환하세요',`${armyMax()-armyN()}자리 비어 있습니다`,'army');
+ if(armyN()>=armyMax())P('산란장을 올리세요','병력이 가득 찼습니다','home');
+ const sad=S.men.filter(m=>m.loy<30).sort((x,y)=>x.loy-y.loy)[0];if(sad)P(`${j(sad.n,'이/가')} 풀이 죽었어요`,`충성도 ${Math.round(sad.loy)}. 말을 걸어 주세요`,'army');
+ if(S.ap>=2&&armyN()>7)for(const f of free().sort((x,y)=>fm(x)-fm(y)).slice(0,2))if(known(f)){const w=warPlan(f.id,fit().map(m=>m.id)),q=w.l||w.o;if(q.p>=65){P(`${FD[f.id].n} 원정이 가능해요`,`${TAC[w.t].n} 작전으로 승률 약 ${q.p}%${w.l?' (주인님 참전)':''}`,'foes');break}}
+ const f=free().find(f=>f.id==='dwa'&&!f.trade);if(f&&S.gem>=10&&chance(f,'trade')>=50)P('무쇠 화로와 교역하세요',`성공률 ${chance(f,'trade')}%, 매일 마정석 +7`,'foes');
+ const s=free().filter(f=>!known(f)).sort((x,y)=>fm(x)-fm(y))[0];if(s&&armyN()>8)P(`${FD[s.id].n}에 첩보를 보내세요`,'병력과 작전을 알면 승률이 보입니다','foes');
+ return a.slice(0,3)}
+return{get S(){return S},set S(v){S=v},fresh,RES,ROOM,UNIT,LAMIA,TRAP,TAC,TIER,TR,FD,SEC,POL,BOND,SK,PER,SPOIL,DIP,MAXL,j,cl,ri,pick,counter,foe,free,cap,wkMax,wkAll,wkCost,armyN,armyMax,cnt,jobMax,idle,income,might,fm,ranks,myRank,fearOf,roomCost,trapCost,build,trap,hire,setJob,assign,special,specMax,smiths,envoys,gear,gearMax,gearCost,forge,dispatch,avail,unitLim,summon,dismiss,man,title,promo,ready,promote,talk,feast,live,addLord,step,skill,run,danger,rescue,fit,canLord,lordWait,rest,lordNeed,learn,sk,odds,known,warB,raidB,raidTac,raidName,attack,afterWar,spoil,afterRaid,plans,usePlan,stepName,warPlan,chance,dip,call,explore,event,choose,raidDue,next,advise,check,log,add,loyAll,lordXp,secXp,bondAdd,loseW,assignIf:()=>{if(S.sec.lv>1&&S.auto.job)assign()},mkMan,mkVassal,loyal}})();
+if(typeof module!=='undefined')module.exports=Core;
