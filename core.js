@@ -45,7 +45,10 @@ const TRAP={spike:{n:'가시 함정',d:'침입자에게 피해'},fog:{n:'독안�
 const TAC={rush:{n:'돌격',b:'flank'},flank:{n:'우회',b:'hold'},hold:{n:'수비',b:'rush'}};
 const counter=t=>Object.keys(TAC).find(k=>TAC[k].b===t);
 // 승급 단계: 능력 배수와 조건
-const TIER=[{n:'병사',a:1,h:1,v:1},{n:'정예병',a:1.4,h:1.4,v:1.5,need:{xp:30,loy:40},c:25},{n:'영웅',a:2,h:3,v:3.5,hit:1},{n:'장군',a:2.8,h:4.5,v:6,hit:1,need:{lv:4,loy:60},c:120,lead:.08},{n:'대장군',a:4.2,h:7.5,v:11,hit:2,need:{lv:8,loy:85},c:300,lead:.15}];
+const TIER=[{n:'병사',a:1,h:1,v:1},{n:'정예병',a:1.4,h:1.4,v:1.5,need:{xp:30,loy:40},c:25},{n:'영웅',a:2,h:3,v:3.5,hit:1},{n:'장군',a:2.8,h:4.5,v:6,hit:1,need:{lv:5,loy:60,war:5},c:120,lead:.08},{n:'대장군',a:4.2,h:7.5,v:11,hit:2,need:{lv:10,loy:85,war:20,tg:10,act:3},c:300,lead:.15}];
+// 흑린장군: 장군(3)과 대장군(4) 사이. 예전 저장의 숫자를 바꾸지 않으려고 3.5로 둡니다
+TIER[3.5]={n:'흑린장군',a:3.4,h:5.8,v:8,hit:1,need:{lv:8,loy:75,war:12,tg:5,act:2},c:200,lead:.11};
+const SEAT={3.5:3,4:1},upT=t=>({0:1,1:0,2:3,3:3.5,3.5:4})[t];
 const TR={brave:{n:'용맹',d:'공격력 +40%'},iron:{n:'철벽',d:'체력 +50%'},lead:{n:'지휘',d:'아군 공격력 +8%'}};
 const FOE=[
  {id:'kob',n:'이끼 굴',l:'피크',lt:'잔꾀꾼',r:'코볼트',u:'kobold',n0:28,g:.4,ag:.4,lord:[10,2,110],tac:'flank',ty:'눈치꾼',d:'강한 쪽에 붙습니다. 약해 보이면 얕봅니다.'},
@@ -201,8 +204,8 @@ const dismiss=id=>{const i=S.men.findIndex(m=>m.id===id);if(i<0)return E('없는
 // ---------- 병사: 대화와 승급 ----------
 const man=id=>S.men.find(m=>m.id===id);
 const job=m=>m.t>1?`${TIER[m.t].n} ${m.lv}, ${UNIT[m.k].n}`:title(m),title=m=>m.t>1?TIER[m.t].n:(m.t?'정예 ':'')+UNIT[m.k].n;
-function promo(m){const t=m.t===0?1:m.t===1?0:m.t+1,T=TIER[t];if(m.t===1)return{t:2,n:'영웅',ok:0,why:['전투에서 살아남으면 각성할 수 있습니다. 충성도가 높을수록 확률이 오릅니다.']};if(!T||m.t===4)return null;if(t>1&&!LAMIA.includes(m.k))return null;
- const w=[];if(T.need.xp)w.push([`훈련 경험 ${Math.floor(m.xp)}/${T.need.xp}`,m.xp>=T.need.xp]);if(T.need.lv)w.push([`레벨 ${m.lv}/${T.need.lv}`,m.lv>=T.need.lv]);w.push([`충성도 ${Math.round(m.loy)}/${T.need.loy}`,m.loy>=T.need.loy]);w.push([`마정석 ${T.c}`,S.gem>=T.c]);if(t===4)w.push(['대장군은 한 명만',!S.men.some(x=>x.t===4)]);return{t,n:T.n,ok:w.every(x=>x[1]),why:w}}
+function promo(m){const t=upT(m.t),T=TIER[t];if(m.t===1)return{t:2,n:'영웅',ok:0,why:['전투에서 살아남으면 각성할 수 있습니다. 충성도가 높을수록 확률이 오릅니다.']};if(!T||m.t===4)return null;if(t>1&&!LAMIA.includes(m.k))return null;
+ const w=[];if(T.need.xp)w.push([`훈련 경험 ${Math.floor(m.xp)}/${T.need.xp}`,m.xp>=T.need.xp]);if(T.need.lv)w.push([`레벨 ${m.lv}/${T.need.lv}`,m.lv>=T.need.lv]);w.push([`충성도 ${Math.round(m.loy)}/${T.need.loy}`,m.loy>=T.need.loy]);if(T.need.war)w.push([`출전 ${m.war||0}/${T.need.war}번`,(m.war||0)>=T.need.war]);if(T.need.tg)w.push([`지도 ${m.tg||0}/${T.need.tg}번`,(m.tg||0)>=T.need.tg]);if(T.need.act)w.push([`${T.need.act}막부터`,S.act>=T.need.act]);w.push([`마정석 ${T.c}`,S.gem>=T.c]);if(SEAT[t]){const n=S.men.filter(x=>x.t===t).length;w.push([t===4?'대장군은 한 명만':`빈자리 ${Math.max(0,SEAT[t]-n)}/${SEAT[t]}`,n<SEAT[t]])}return{t,n:T.n,ok:w.every(x=>x[1]),why:w}}
 const ready=m=>{const p=promo(m);return!!(p&&p.ok)};
 function promote(id){const m=man(id),p=promo(m);if(!p||!p.ok)return E('아직 조건이 모자랍니다.');S.gem-=TIER[p.t].c;m.t=p.t;m.loy=cl(m.loy+5,0,100);if(m.t>2)note('up',m.n,p.n);log(`${j(m.n,'이/가')} ${j(title(m),'으로/로')} 승급했습니다.`,'g');check();return{ok:`${m.n}, ${j(p.n,'으로/로')} 승급!`,up:m}}
 // 대화: 성격에 맞는 말이 크게 통합니다
@@ -217,7 +220,7 @@ function sideFoe(id,n,boss,m=1){const f=FD[id],a=[];for(let i=0;i<n;i++)a.push(m
 // 한 명의 전투력: 등급, 레벨, 장비, 충성도, 특성을 모두 반영합니다
 const pow1=m=>{const u=UNIT[m.k],x=manU(m);return Math.round(u.v*Math.sqrt(x.atk*x.hit*x.max/(u.atk*u.hit*u.hp)))};
 // 한번에 승급: 마정석만 있으면 오를 수 있는 병사들. 대장군은 한 명뿐이라 직접 고르게 남겨 둡니다
-function upList(){const L=S.men.map(m=>({m,p:promo(m)})).filter(({m,p})=>p&&p.t!==4&&m.t!==1&&p.why.every(w=>w[1]||w[0].startsWith('마정석'))).map(({m,p})=>({m,t:p.t,c:TIER[p.t].c,v:pow1(m)})).sort((a,b)=>b.t-a.t||b.v-a.v);let g=S.gem,n=0,c=0;for(const x of L)if(g>=x.c){g-=x.c;c+=x.c;n++;x.go=1}return{L,n,c,all:L.reduce((a,x)=>a+x.c,0)}}
+function upList(){const L=S.men.map(m=>({m,p:promo(m)})).filter(({m,p})=>p&&p.t<=3&&m.t!==1&&p.why.every(w=>w[1]||w[0].startsWith('마정석'))).map(({m,p})=>({m,t:p.t,c:TIER[p.t].c,v:pow1(m)})).sort((a,b)=>b.t-a.t||b.v-a.v);let g=S.gem,n=0,c=0;for(const x of L)if(g>=x.c){g-=x.c;c+=x.c;n++;x.go=1}return{L,n,c,all:L.reduce((a,x)=>a+x.c,0)}}
 // 봉신의 하루 조공. pol을 주면 그 방침일 때의 값
 const tribute=(f,pol=f.pol)=>Math.round((8+f.num*.25)*(sk('dom',3)?1.5:1)*(S.act>=2?(pol===undefined?2.5:3*[.6,1,1.6][pol]):1)*(f.tx||1));
 // 하루에 쌓이는 불만: 방침 + 주인의 기질
@@ -242,7 +245,7 @@ function attackReb(id,ids,tac){const e=need(2);if(e)return e;if(foe(id).st!=='re
 function afterReb(b){const f=foe(b.id),r=settle(b);if(r.win){S.ev.unshift({t:'quell',a:b.id});const s=envAt(b.id);if(s)r.freed=s.n}else f.reb.mul*=.92;return r}
 function promoteAll(){const q=upList(),up=[];for(const x of q.L)if(x.go&&!promote(x.m.id).err)up.push(x.m);return up.length?{ups:up}:E(q.L.length?'마정석이 부족합니다.':'승급할 수 있는 병사가 없습니다.')}
 const fit=()=>S.men.filter(m=>!m.hurt);
-const B0=(me,en,o)=>{o.am=(o.am||1)*(ms('plan',2)?1.06:1);if(o.kind!=='raid'&&ms('plan',4))o.ae=(o.ae||1)*.9;if(o.kind==='raid'&&ms('plan',5)){const n=Math.floor(en.filter(u=>!u.boss).length*.15);for(let i=0;i<n;i++)en.splice(en.findIndex(u=>!u.boss),1)}if(sk('dom',4)){const n=Math.floor(en.filter(u=>!u.boss).length*.12);for(let i=0;i<n;i++)en.splice(en.findIndex(u=>!u.boss),1)}return{me,en,tm:'rush',te:'hold',am:1,ae:1,rd:0,lord:0,skill:0,end:0,...o}};
+const B0=(me,en,o)=>{o.am=(o.am||1)*(ms('plan',2)?1.06:1)*(S.must&&S.act<5&&o.kind!=='duel'?1.1:1);if(o.kind!=='raid'&&ms('plan',4))o.ae=(o.ae||1)*.9;if(o.kind==='raid'&&ms('plan',5)){const n=Math.floor(en.filter(u=>!u.boss).length*.15);for(let i=0;i<n;i++)en.splice(en.findIndex(u=>!u.boss),1)}if(sk('dom',4)){const n=Math.floor(en.filter(u=>!u.boss).length*.12);for(let i=0;i<n;i++)en.splice(en.findIndex(u=>!u.boss),1)}return{me,en,tm:'rush',te:'hold',am:1,ae:1,rd:0,lord:0,skill:0,end:0,...o}};
 const live=a=>a.filter(u=>u.hp>0);
 const skillN=()=>sk('ruin',2)?2:1;
 // 카엔이 나서면 곧바로 한 번 공격합니다
@@ -277,20 +280,30 @@ const raidTac=r=>r.id==='hum'?'rush':r.id==='all'?FD[(r.ids.map(foe).filter(f=>f
 const raidWhere=r=>r.reg?REG[r.reg].n:'흑린궁';
 const raidName=r=>r.k4?'왕국 토벌군':r.id==='hum'?'모험가 무리':r.id==='all'?'반란 연합':FD[r.id].n;
 const useLord=()=>{S.lord.fat+=55;S.lord.out=1;if(S.act>=2)erode(ms('heart',3)?35:45)};
+// 장군의 지도: 하루 한 번. 신병 훈련, 제자 지도, 전군 사열
+const dgP=m=>m.sf?Math.min(.35,(m.dg||0)*.05):0;
+const pupMax=g=>g.t>3?2:1,pupils=g=>S.men.filter(m=>m.sf===g.id&&m.t===1);
+const recruits=g=>S.men.filter(m=>m.t===0&&!m.hurt&&m.xp<TIER[1].need.xp).sort((a,b)=>(b.k===g.k)-(a.k===g.k)||b.xp-a.xp).slice(0,5);
+const pupC=g=>S.men.filter(m=>m.t===1&&!m.sf&&!m.hurt&&LAMIA.includes(m.k)).sort((a,b)=>(b.k===g.k)-(a.k===g.k)||b.loy-a.loy).slice(0,6);
+function guide(id,kind,did){const g=man(id);if(!g||g.t<3)return E('장군부터 지도할 수 있습니다.');if(S.guid)return E('오늘은 이미 지도를 맡겼습니다.');if(g.hurt)return E('부상 중에는 지도할 수 없습니다.');let r;
+ if(kind==='drill'){const L=recruits(g);if(!L.length)return E('훈련시킬 일반 병사가 없습니다.');for(const m of L)m.xp+=m.k===g.k?16:8;r={L,up:L.filter(m=>m.xp>=TIER[1].need.xp)}}
+ else if(kind==='pupil'){const d=man(did);if(!d||d.t!==1||!LAMIA.includes(d.k))return E('제자가 될 수 없는 병사입니다.');const nw=d.sf!==g.id;if(nw&&pupils(g).length>=pupMax(g))return E('제자 자리가 없습니다.');if(nw){d.sf=g.id;d.sn=g.n;d.dg=0}const v=d.k===g.k?2:1;d.dg+=v;loyAdd(d,3);r={d,nw,p:Math.round(dgP(d)*100),same:v>1}}
+ else if(kind==='muster'){if(g.t!==4)return E('대장군만 할 수 있습니다.');S.must=1;loyAll(1);r={}}else return E('?');
+ S.guid=1;g.tg=(g.tg||0)+1;loyAdd(g,1);log(kind==='drill'?`${j(g.n,'이/가')} 신병 ${r.L.length}명을 훈련시켰습니다.`:kind==='pupil'?`${j(g.n,'이/가')} 제자 ${j(r.d.n,'을/를')} 지도했습니다.`:`${j(g.n,'이/가')} 전군을 사열했습니다. 다음 전투 공격력 +10%`,'g');return{ok:'',g,...r}}
 // 전투 뒤 정리: 전사, 회복, 영웅 각성, 충성도
-function settle(b){const r={win:b.end>0,dead:[],back:0,hero:null,hurt:[],saved:0},win=r.win,L=b.lord;
+function settle(b){const r={win:b.end>0,dead:[],back:0,hero:null,hurt:[],saved:0},win=r.win,L=b.lord;S.must=0;
  const heal=b.me.filter(u=>u.sp==='heal'&&u.hp>0).length;let surv=(win?.4:b.def?.3:.1)+Math.min(.3,heal*.08);if(ms('plan',3))surv+=.12;if(L&&sk('reign',4))surv=1-(1-surv)/2;
  const mine=b.me.filter(u=>!u.lord),n0=mine.length;
  for(const u of mine){const m=man(u.id);if(!m)continue;m.war++;
-  if(u.hp<=0){if(m.t>1){m.hurt=4;r.hurt.push(m.n);continue}if(R()<surv){r.back++;continue}r.dead.push(m.n+' ('+title(m)+')');note('fall',m.n);S.grave.unshift({n:m.n,k:title(m),d:S.day});S.men.splice(S.men.indexOf(m),1);continue}
+  if(u.hp<=0){if(m.t>1){m.hurt=4;r.hurt.push(m.n);continue}if(R()<surv){r.back++;continue}{const q=m.sf&&man(m.sf);if(q)q.lp=m.n}r.dead.push(m.n+' ('+title(m)+')');note('fall',m.n);S.grave.unshift({n:m.n,k:title(m),d:S.day});S.men.splice(S.men.indexOf(m),1);continue}
   if(b.flee&&m.t<2&&R()<.12){r.dead.push(m.n+' ('+title(m)+')');note('fall',m.n);S.grave.unshift({n:m.n,k:title(m),d:S.day});S.men.splice(S.men.indexOf(m),1);continue}
-  if(b.resc&&b.resc.includes(m.id)){loyAdd(m,10);r.saved++;note('save',m.n)}m.xp+=win?10:5;loyAdd(m,(win?2:0)+(L?3:0));if(m.t>1&&m.lv<10)m.lv=Math.min(10,m.lv+(win?2:1))}
+  if(b.resc&&b.resc.includes(m.id)){loyAdd(m,10);r.saved++;note('save',m.n)}m.xp+=win?10:5;loyAdd(m,(win?2:0)+(L?3:0));if(m.t>1&&m.lv<10)m.lv=Math.min(10,m.lv+(win||R()<.5?1:0))}
  S.grave.length=Math.min(S.grave.length,60);
  if(n0>4&&r.dead.length/n0>.3){loyAll(-5);r.grief=1}
  const k=b.en.filter(u=>u.hp<=0).length;S.st.kill+=k;
  if(L){useLord();lordXp(10+k*2);bondAdd(3);if(b.me.find(u=>u.lord).hp<=0){S.lord.fat=100;r.lordDown=1;bondAdd(5)}}
  if(win){S.st.win++;const H=S.men.filter(m=>m.t>1).length;
-  const c=mine.map(u=>u.hp>0&&man(u.id)).filter(m=>m&&m.t<2&&LAMIA.includes(m.k));if(c.length&&H<([6,6,10,14][S.act]||14)){const m=c.sort((x,y)=>(y.t*40+y.loy+R()*40)-(x.t*40+x.loy+R()*40))[0],p=(H?.08:.3)+(m.t?.18:0)+m.loy*.0015+(k>14?.08:0);if(R()<p){m.t=2;m.lv=1;m.tr=pick(Object.keys(TR));m.loy=cl(m.loy+10,0,100);r.hero=m;note('hero',m.n);log(`${j(m.n,'이/가')} 격전 끝에 영웅으로 각성했습니다. (${TR[m.tr].n})`,'g')}}
+  const c=mine.map(u=>u.hp>0&&man(u.id)).filter(m=>m&&m.t<2&&LAMIA.includes(m.k));const hs=x=>x.t*40+x.loy+(x.sf?(x.dg||0)*8:0)+R()*40,hc=c.map(x=>[hs(x),x]).sort((x,y)=>y[0]-x[0]);if(c.length&&H<([6,6,10,14][S.act]||14)+(hc[0][1].sf?3:0)){const m=hc[0][1],p=(H?.08:.3)+(m.t?.18:0)+m.loy*.0015+(k>14?.08:0)+dgP(m);if(R()<p){const tch=m.sf&&man(m.sf);m.t=2;m.lv=1;m.tr=tch&&tch.tr||pick(Object.keys(TR));if(m.sf){r.mentor={n:m.sn,m:tch||null};if(tch)tch.gr=(tch.gr||0)+1}m.loy=cl(m.loy+10,0,100);r.hero=m;note('hero',m.n);log(`${j(m.n,'이/가')} 격전 끝에 영웅으로 각성했습니다. (${TR[m.tr].n})`,'g')}}
  }else S.st.lose++;secXp(win?10:5);return r}
 function attack(id,ids,tac,just){const f=foe(id),e=need(2);if(e)return e;if(f.st!=='free')return E('공격할 수 없는 상대입니다.');if(!canReach(f))return E('아직 길이 닿지 않습니다. 이웃한 구역부터 점령해 주세요.');
  S.ap-=2;breach(f);return{b:warB(id,ids,tac)}}
@@ -393,7 +406,7 @@ function next(){
  for(const s of S.spec){if(s.at){const f=foe(s.at);if(f.st==='free')f.rel=cl(f.rel+1.2,-100,80);else if(!(S.f1.includes(f)&&(f.st==='vassal'||f.st==='rebel'))){s.at=null;s.host=0}}}
  for(const f of S.foe)if(f.st==='vassal'&&f.num<20)f.num+=.12;
  const L=free();if(L.length>1&&R()<.2){const a=pick(L);clash(a,pick(L.filter(x=>x!==a)))}
- S.day++;S.ap=apMax();if(ms('heart',2))for(const m of[...S.men,...S.ws])m.loy=Math.min(100,m.loy+.6);S.talked=0;S.wtalk=0;S.bond.talk=0;S.forge=0;S.lord.fat=Math.max(0,S.lord.fat-rest());S.lord.out=0;S.core=Math.min(100,S.core+4);
+ S.day++;S.ap=apMax();if(ms('heart',2))for(const m of[...S.men,...S.ws])m.loy=Math.min(100,m.loy+.6);S.talked=0;S.guid=0;S.wtalk=0;S.bond.talk=0;S.forge=0;S.lord.fat=Math.max(0,S.lord.fat-rest());S.lord.out=0;S.core=Math.min(100,S.core+4);
  for(const m of S.men){if(m.hurt)m.hurt--;m.xp+=.6+S.rm.train*.7;if(m.t>1&&m.lv<10&&R()<.05*S.rm.train)m.lv++}
  for(const w of S.ws){if(w.job)w.sk=Math.min(100,w.sk+(w.r?4:3)+(ms('home',4)?2:0));w.loy=Math.min(100,w.loy+.4)}
  if(S.sec.lv>1&&S.auto.job)assign();
@@ -482,7 +495,7 @@ function court(id,k){const f=foe(id),A=CT[k],e=need(1);if(e)return e;if(!A.ok(f)
 // 결투: 상대를 세 명 중에서 고릅니다. 실력은 처음 결투장을 연 날의 우리 병사들을 기준으로 정해지고, 이길 때마다 그 상대가 조금 강해집니다
 const DUEL=[{n:'견습 기사',d:'위명 +4, 관계 +3',hurt:2,fame:4,lose:-2},{n:'가문의 기사',d:'위명 +10, 두려움 +10, 8일 동안 표 -1',hurt:4,fame:10,lose:-6},{n:'가문의 최강자',d:'위명 +20, 두려움 +15, 14일 동안 표 -1, 약점 +1',hurt:6,fame:20,lose:-10}];
 const dPow=m=>{const x=manU(m);return x.atk*x.hit*x.max},duelL=()=>S.men.filter(m=>!m.hurt&&(LAMIA.includes(m.k)||m.t>0)).sort((a,b)=>dPow(b)-dPow(a)).slice(0,8);
-function duelBase(){const c=S.ct;if(!c.db){const L=S.men.filter(m=>LAMIA.includes(m.k)||m.t>0).map(dPow).sort((a,b)=>b-a),g=S.men.filter(m=>m.t===3).map(dPow).sort((a,b)=>b-a),top=L[0]||1e5,mid=g.length?g[(g.length-1)>>1]:top*.45,lo=g.length>1?g[g.length-1]:mid*.6;c.db=[Math.min(lo,mid*.75)*1.02,mid*1.28,Math.max(top*1.3,mid*1.7)]}return c.db}
+function duelBase(){const c=S.ct;if(!c.db){const L=S.men.filter(m=>LAMIA.includes(m.k)||m.t>0).map(dPow).sort((a,b)=>b-a),g=S.men.filter(m=>m.t>=3&&m.t<4).map(dPow).sort((a,b)=>b-a),top=L[0]||1e5,mid=g.length?g[(g.length-1)>>1]:top*.45,lo=g.length>1?g[g.length-1]:mid*.6;c.db=[Math.min(lo,mid*.75)*1.02,mid*1.28,Math.max(top*1.3,mid*1.7)]}return c.db}
 const dWait=m=>Math.max(0,(m.dr||0)-S.day);
 function duelB(id,mid,t=1){const m=man(mid),me=manU(m),u=FD[id].u,n=S.ct.duels[id+t]||0,q=({bel:.92,gra:1.1,iol:.85,nok:1})[id]*(1+n*.12)*duelBase()[t],r=()=>.66+R()*.68,hp=Math.sqrt(q*7);me.atk*=r();return B0([me],[mk(u,{n:FD[id].l+'의 '+DUEL[t].n.replace('가문의 ',''),boss:id,atk:q/hp*r(),hit:1,hp:Math.round(hp)})],{tm:'hold',te:'hold',kind:'duel',duel:1,id,t})}
 function duel(id,mid,t=1){const m=man(mid);if(dWait(m))return E(`${dWait(m)}일 더 쉬어야 합니다.`);const e=need(1);if(e)return e;S.ap--;return{b:duelB(id,mid,t)}}
@@ -573,14 +586,15 @@ function advise(){const a=[],i=income(),P=(t,w,tab,at)=>a.push({t,w,tab,at});
  if(wkAll()<wkMax()&&S.gem>=wkCost())P('일꾼을 고용하세요',`마정석 ${wkCost()}, 며칠이면 본전을 뽑습니다`,'home','btn.hire');
  if(armyN()<armyMax()&&S.gem>=20&&S.mana>=8&&i.net>0)P('병력을 소환하세요',`${armyMax()-armyN()}자리 비어 있습니다`,'army','top');
  if(armyN()>=armyMax()&&S.rm.nest<maxl())P('산란장을 올리세요',`병력이 가득 찼습니다. 마정석 ${roomCost('nest')[0]}, 마력 ${roomCost('nest')[1]}`,'home','room.nest');
+ if(!S.guid&&S.act<5){const G=S.men.filter(m=>m.t>=3&&!m.hurt).sort((a,b)=>(a.tg||0)-(b.tg||0)),g=G.find(m=>pupils(m).length)||G.find(m=>pupC(m).length)||(recruits({}).length?G[0]:0);if(g){const d=pupils(g)[0];P(`${j(g.n,'이/가')} 지도할 준비가 됐어요`,d?`제자 ${d.n}, 각성 확률 +${Math.round(dgP(d)*100)}%`:'하루 한 번, 신병이나 제자를 가르칩니다','army','man.'+g.id)}}
  const sad=S.men.filter(m=>m.loy<30).sort((x,y)=>x.loy-y.loy)[0];if(sad)P(`${j(sad.n,'이/가')} 풀이 죽었어요`,`충성도 ${Math.round(sad.loy)}. 말을 걸어 주세요`,'army','man.'+sad.id);
  if(S.ap>=2&&armyN()>7)for(const f of free().filter(canReach).sort((x,y)=>fm(x)-fm(y)).slice(0,2))if(known(f)){const w=warPlan(f.id,fit().map(m=>m.id)),q=w.l||w.o;if(q.p>=65){P(`${FD[f.id].n} 원정이 가능해요`,`${TAC[w.t].n} 작전으로 승률 약 ${q.p}%${w.l?' (주인님 참전)':''}`,'foes','foe.'+f.id);break}}
  const f=free().find(f=>f.id==='dwa'&&!f.trade);if(f&&S.gem>=10&&chance(f,'trade')>=50)P('무쇠 화로와 교역하세요',`성공률 ${chance(f,'trade')}%, 매일 마정석 +7`,'foes','foe.dwa');
  if(S.act>=3)return a.slice(0,3);const s=free().filter(f=>!known(f)).sort((x,y)=>fm(x)-fm(y))[0];if(s&&armyN()>8)P(`${FD[s.id].n}에 첩보를 보내세요`,'병력과 작전을 알면 승률이 보입니다','foes','foe.'+s.id);
  return a.slice(0,3)}
-const setS=v=>{S=v;if(v){v.act??=1;v.f1??=[];v.reg??={};v.ero??=0;v.mem??=[];v.memDay??=0;v.d2??=0;v.d3??=0;v.ct??=null;v.dia??=[];v.tk??={};v.rv??=0;v.vn??=0;v.sold??=[];v.wr??=null;v.dp??=null;v.hs??=[];if(!v.vow){v.vow=[];if(v.flag.trace)v.vow.push('trace');if(v.won2)v.vow.push('bell')}if(v.bond.st>=5&&!v.vow.includes('stair'))v.vow.push('stair');const u=v.sec;u.sk??={home:0,plan:0,heart:0};u.pt??=0;u.got??=0;u.l??=1;secUp(1)}if(v)for(const m of v.men||[]){if(!m.g)m.g=sexOf(m.k,m.n);lock(m)}if(v){
+const setS=v=>{S=v;if(v){v.act??=1;v.f1??=[];v.reg??={};v.ero??=0;v.mem??=[];v.memDay??=0;v.d2??=0;v.d3??=0;v.ct??=null;v.dia??=[];v.tk??={};v.rv??=0;v.vn??=0;v.guid??=0;v.must??=0;v.sold??=[];v.wr??=null;v.dp??=null;v.hs??=[];if(!v.vow){v.vow=[];if(v.flag.trace)v.vow.push('trace');if(v.won2)v.vow.push('bell')}if(v.bond.st>=5&&!v.vow.includes('stair'))v.vow.push('stair');const u=v.sec;u.sk??={home:0,plan:0,heart:0};u.pt??=0;u.got??=0;u.l??=1;secUp(1)}if(v)for(const m of v.men||[]){if(!m.g)m.g=sexOf(m.k,m.n);lock(m)}if(v){
  // 이름 없던 옛 일꾼들에게 이름을 줍니다. 일한 날만큼 숙련도를 인정합니다.
  if(!v.ws){v.ws=[];const J=[];for(const k in JOB)for(let i=0;i<(v.job[k]||0);i++)J.push(k);for(let i=0;i<v.wk;i++)v.ws.push(mkW(J[i]||null,{sk:Math.min(45,Math.round(v.day*ri(10,25)/10)),loy:ri(45,62)}))}
  v.wtalk??=0;while(v.ws.length<v.wk)v.ws.push(mkW());for(const m of[...v.ws,...v.spec])lock(m);sync()}};
-return{get S(){return S},set S(v){setS(v)},fresh,RES,ROOM,UNIT,LAMIA,TRAP,TAC,TIER,TR,NOSEX,job,FD,SEC,POL,BOND,SK,PER,SPOIL,DIP,R4,T4,CORPS,corpsOk,near4,g4,g4B,attack4,after4,celiaB,celiaVar,finish,ascend4,retakeB,afterRetake,own4,dive,party,manV,pow1,upList,vassals,vasN,crowd,envAt,envDays,envCut,revolt,unrest,pleaCost,quell,rebB,attackReb,afterReb,tribute,unDay,promoteAll,PRICE,payDoor,doorB,afterDoor,mirB,trueOk,regain,quake,mk,live,strikeAll,odds,tune,sendoff,recalled,note,VOW,vow,MOT,SIDE,CT,agenda,house,score,needOf,vote,tally,councilDue,lever,council,court,duelL,duelB,DUEL,dWait,blur,unmem,duel,afterDuel,sellMem,buyMem,wed,refuse,freeB,canFree,freedom,afterFree,throneB,throne,afterThrone,ascend,MSK:MS,ms,apMax,secNext,teach,calmN,get MAXL(){return maxl()},REG,RT,raidWhere,regs,near,outer,canReach,garr,regB,attackReg,afterReg,descend,calm,recall,oddsReg,fief,aid,FOE2,j,cl,ri,pick,counter,foe,free,cap,wkMax,wkAll,wkCost,armyN,armyMax,cnt,jobMax,idle,income,might,fm,ranks,myRank,fearOf,roomCost,trapCost,build,trap,hire,setJob,assign,special,specMax,smiths,envoys,gear,gearMax,gearCost,forge,dispatch,avail,unitLim,summon,dismiss,man,title,promo,ready,promote,talk,feast,live,addLord,step,skill,run,danger,rescue,fit,canLord,lordWait,rest,lordNeed,learn,sk,odds,known,warB,raidB,raidTac,raidName,attack,afterWar,spoil,afterRaid,plans,usePlan,stepName,warPlan,chance,dip,call,explore,event,choose,raidDue,next,advise,check,log,add,loyAll,lordXp,secXp,bondAdd,loseW,assignIf:()=>{if(S.sec.lv>1&&S.auto.job)assign()},mkMan,WR,JOB,wkr,wTitle,promoW,upW,upAll,eliteReady,moveW,addW,mkVassal,loyal}})();
+return{get S(){return S},set S(v){setS(v)},fresh,RES,ROOM,UNIT,LAMIA,TRAP,TAC,TIER,TR,NOSEX,job,guide,pupils,pupMax,pupC,recruits,dgP,FD,SEC,POL,BOND,SK,PER,SPOIL,DIP,R4,T4,CORPS,corpsOk,near4,g4,g4B,attack4,after4,celiaB,celiaVar,finish,ascend4,retakeB,afterRetake,own4,dive,party,manV,pow1,upList,vassals,vasN,crowd,envAt,envDays,envCut,revolt,unrest,pleaCost,quell,rebB,attackReb,afterReb,tribute,unDay,promoteAll,PRICE,payDoor,doorB,afterDoor,mirB,trueOk,regain,quake,mk,live,strikeAll,odds,tune,sendoff,recalled,note,VOW,vow,MOT,SIDE,CT,agenda,house,score,needOf,vote,tally,councilDue,lever,council,court,duelL,duelB,DUEL,dWait,blur,unmem,duel,afterDuel,sellMem,buyMem,wed,refuse,freeB,canFree,freedom,afterFree,throneB,throne,afterThrone,ascend,MSK:MS,ms,apMax,secNext,teach,calmN,get MAXL(){return maxl()},REG,RT,raidWhere,regs,near,outer,canReach,garr,regB,attackReg,afterReg,descend,calm,recall,oddsReg,fief,aid,FOE2,j,cl,ri,pick,counter,foe,free,cap,wkMax,wkAll,wkCost,armyN,armyMax,cnt,jobMax,idle,income,might,fm,ranks,myRank,fearOf,roomCost,trapCost,build,trap,hire,setJob,assign,special,specMax,smiths,envoys,gear,gearMax,gearCost,forge,dispatch,avail,unitLim,summon,dismiss,man,title,promo,ready,promote,talk,feast,live,addLord,step,skill,run,danger,rescue,fit,canLord,lordWait,rest,lordNeed,learn,sk,odds,known,warB,raidB,raidTac,raidName,attack,afterWar,spoil,afterRaid,plans,usePlan,stepName,warPlan,chance,dip,call,explore,event,choose,raidDue,next,advise,check,log,add,loyAll,lordXp,secXp,bondAdd,loseW,assignIf:()=>{if(S.sec.lv>1&&S.auto.job)assign()},mkMan,WR,JOB,wkr,wTitle,promoW,upW,upAll,eliteReady,moveW,addW,mkVassal,loyal}})();
 if(typeof module!=='undefined')module.exports=Core;
